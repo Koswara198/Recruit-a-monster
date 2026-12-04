@@ -1,0 +1,637 @@
+{
+  "schema_version": "1.0",
+  "project": "roblox-scripts",
+  "generated_from": "GRAPH_REPORT.md",
+  "last_updated": "2026-12-02",
+  "summary": {
+    "base_report_date": "2026-11-27",
+    "corpus_words_approx": 24809,
+    "total_nodes": 294,
+    "total_edges": 698,
+    "total_communities": 12,
+    "shown_communities": 11,
+    "omitted_thin_communities": 1,
+    "extraction_ratio": {
+      "EXTRACTED": 0.84,
+      "INFERRED": 0.16,
+      "AMBIGUOUS": 0.0
+    },
+    "inferred_edges_count": 109,
+    "inferred_avg_confidence": 0.85,
+    "import_cycles": []
+  },
+  "recent_updates": [
+    {
+      "date": "2026-12-02",
+      "feature": "Pet-Targeting AI Priority",
+      "summary": "Monster liar kini memprioritaskan menyerang pet monster (Army) milik pemain di atas karakter pemain, menggunakan runtime hooks tanpa menimbulkan import cycle.",
+      "modified_files": [
+        "ServerScriptService/Services/MonsterAI.lua",
+        "ServerScriptService/Services/ArmyService.lua",
+        "ServerScriptService/Services/CombatService.lua"
+      ],
+      "added_nodes": [
+        "MonsterAI.FindNearbyPlayerPet",
+        "MonsterAI.FindAnyNearbyPet",
+        "ArmyService.FindNearbyPlayerPet()",
+        "ArmyService.FindAnyNearbyPet()"
+      ],
+      "updated_nodes": [
+        "MonsterAI.OnInRange",
+        "MonsterAI.setSleeping()",
+        "MonsterAI.think()",
+        "ArmyService.spawnUnit()",
+        "ArmyService.attackWild()",
+        "CombatService.onMonsterInRange()"
+      ]
+    }
+  ],
+  "communities": [
+    {
+      "id": 0,
+      "name": "Combat & Service Wiring",
+      "cohesion": 0.09,
+      "node_count": 22,
+      "key_nodes": [
+        "CombatService.CalcDamage()",
+        "CombatService.DamageWild()",
+        "CombatService.GetPlayerStats()",
+        "CombatService.Init()",
+        "CombatService.RefreshCharacter()",
+        "CombatService.onMonsterInRange()",
+        "entryOf()",
+        "findTarget()",
+        "getAlive()"
+      ],
+      "status": "updated"
+    },
+    {
+      "id": 1,
+      "name": "Monster Animation",
+      "cohesion": 0.14,
+      "node_count": 35,
+      "key_nodes": [
+        "MonsterAnimator.PlayAttack()",
+        "about()",
+        "applyAll()",
+        "applyList()",
+        "applyNamed()",
+        "applyX()",
+        "attach()",
+        "attachTrackRig()",
+        "attackBiped()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 2,
+      "name": "Army System",
+      "cohesion": 0.14,
+      "node_count": 35,
+      "key_nodes": [
+        "ArmyService.Equip()",
+        "ArmyService.GetCapacity()",
+        "ArmyService.GetUnitStats()",
+        "ArmyService.Init()",
+        "ArmyService.RedirectHit()",
+        "ArmyService.Refresh()",
+        "ArmyService.SetCommand()",
+        "ArmyService.Unequip()",
+        "ArmyService.FindNearbyPlayerPet()",
+        "ArmyService.FindAnyNearbyPet()",
+        "ArmyService.attackWild()",
+        "ArmyService.spawnUnit()"
+      ],
+      "status": "updated"
+    },
+    {
+      "id": 3,
+      "name": "Plot Pets",
+      "cohesion": 0.17,
+      "node_count": 29,
+      "key_nodes": [
+        "DataService.Get()",
+        "PlotPetService.Refresh()",
+        "addTag()",
+        "buildModel()",
+        "cleanPets()",
+        "ensureFence()",
+        "findOwned()",
+        "getBounds()",
+        "notify()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 4,
+      "name": "Data & Sprint",
+      "cohesion": 0.1,
+      "node_count": 15,
+      "key_nodes": [
+        "DataService.Init()",
+        "DataService.Load()",
+        "DataService.Save()",
+        "DataService.Unload()",
+        "deepCopy()",
+        "keyFor()",
+        "reconcile()",
+        "hookRespawn()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 5,
+      "name": "Monster Spawning",
+      "cohesion": 0.09,
+      "node_count": 18,
+      "key_nodes": [
+        "MonsterAI.Register()",
+        "addNameTag()",
+        "buildPlaceholder()",
+        "MonsterFactory.Build()",
+        "buildPools()",
+        "buildSlots()",
+        "groundHeight()",
+        "loadManualZones()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 6,
+      "name": "Pet Selling & Stats",
+      "cohesion": 0.13,
+      "node_count": 13,
+      "key_nodes": [
+        "canSell()",
+        "finish()",
+        "notify()",
+        "onAction()",
+        "PetSellService.Sell()",
+        "PetSellService.SellRarity()",
+        "PetSellService.ToggleLock()",
+        "toSet()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 7,
+      "name": "Monster AI & Pathfinding",
+      "cohesion": 0.18,
+      "node_count": 15,
+      "key_nodes": [
+        "flatDist()",
+        "MonsterAI.Init()",
+        "MonsterAI.OnInRange",
+        "MonsterAI.FindNearbyPlayerPet",
+        "MonsterAI.FindAnyNearbyPet",
+        "refreshSnapshot()",
+        "setSleeping()",
+        "think()",
+        "finishPath()",
+        "flat()",
+        "follow()"
+      ],
+      "status": "updated"
+    },
+    {
+      "id": 8,
+      "name": "Economy",
+      "cohesion": 0.29,
+      "node_count": 13,
+      "key_nodes": [
+        "DataService.Sync()",
+        "baseGold()",
+        "EconomyService.AddDiamonds()",
+        "EconomyService.AddGold()",
+        "EconomyService.CalcDiamondRate()",
+        "EconomyService.CalcGps()",
+        "EconomyService.GetSkillBonus()",
+        "EconomyService.SpendDiamonds()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 9,
+      "name": "UI Style",
+      "cohesion": 0.42,
+      "node_count": 14,
+      "key_nodes": [
+        "applyLayout()",
+        "UIStyle.bar()",
+        "UIStyle.button()",
+        "UIStyle.closeButton()",
+        "UIStyle.corner()",
+        "UIStyle.label()",
+        "UIStyle.outline()",
+        "UIStyle.panel()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 10,
+      "name": "Plot Building",
+      "cohesion": 0.29,
+      "node_count": 11,
+      "key_nodes": [
+        "buildSlot()",
+        "getOrCreate()",
+        "getOrCreatePart()",
+        "layout()",
+        "notify()",
+        "PlotService.AssignPlot()",
+        "PlotService.Init()",
+        "PlotService.ReleasePlot()"
+      ],
+      "status": "unchanged"
+    },
+    {
+      "id": 11,
+      "name": "Player Sword",
+      "cohesion": null,
+      "node_count": null,
+      "key_nodes": [],
+      "status": "thin_omitted"
+    }
+  ],
+  "god_nodes": [
+    {
+      "rank": 1,
+      "id": "DataService.Get()",
+      "edges": 41,
+      "community": 3
+    },
+    {
+      "rank": 2,
+      "id": "onUpdate()",
+      "edges": 13,
+      "community": null
+    },
+    {
+      "rank": 3,
+      "id": "PlotPetService.Refresh()",
+      "edges": 13,
+      "community": 3
+    },
+    {
+      "rank": 4,
+      "id": "pushSync()",
+      "edges": 11,
+      "community": 2
+    },
+    {
+      "rank": 5,
+      "id": "PetSellService.Sell()",
+      "edges": 11,
+      "community": 6
+    },
+    {
+      "rank": 6,
+      "id": "PetSellService.SellRarity()",
+      "edges": 11,
+      "community": 6
+    },
+    {
+      "rank": 7,
+      "id": "think()",
+      "edges": 14,
+      "community": 7,
+      "note": "Updated (+4 edges from pet-targeting hooks & TargetUnit flow)"
+    },
+    {
+      "rank": 8,
+      "id": "DataService.Sync()",
+      "edges": 10,
+      "community": 8
+    },
+    {
+      "rank": 9,
+      "id": "ArmyService.Equip()",
+      "edges": 9,
+      "community": 2
+    },
+    {
+      "rank": 10,
+      "id": "applyX()",
+      "edges": 9,
+      "community": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": "MonsterAI.think()",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "updated",
+      "role": "Core AI tick; prioritizes TargetUnit (pet) over player during Idle/Wander/Chase"
+    },
+    {
+      "id": "MonsterAI.setSleeping()",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "updated",
+      "role": "Clears Target and TargetUnit when sleeping"
+    },
+    {
+      "id": "MonsterAI.FindNearbyPlayerPet",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "new",
+      "role": "Runtime hook to find closest active pet owned by a specific player"
+    },
+    {
+      "id": "MonsterAI.FindAnyNearbyPet",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "new",
+      "role": "Runtime hook to find closest active pet of any player in aggro range"
+    },
+    {
+      "id": "MonsterAI.OnInRange",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "updated",
+      "role": "Combat hook: (entry, targetPlayer?, distance, targetUnit?)"
+    },
+    {
+      "id": "MonsterAI.Init()",
+      "file": "server/MonsterAI.lua",
+      "community": 7,
+      "status": "existing"
+    },
+    {
+      "id": "MonsterAI.Register()",
+      "file": "server/MonsterAI.lua",
+      "community": 5,
+      "status": "existing"
+    },
+    {
+      "id": "ArmyService.FindNearbyPlayerPet()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "new",
+      "role": "Finds nearest alive pet in player's group accounting for unit root radius"
+    },
+    {
+      "id": "ArmyService.FindAnyNearbyPet()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "new",
+      "role": "Scans all active groups for nearest alive pet within maxRange"
+    },
+    {
+      "id": "ArmyService.spawnUnit()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "updated",
+      "role": "Stores Owner reference on spawned unit"
+    },
+    {
+      "id": "ArmyService.attackWild()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "updated",
+      "role": "Sets wild monster retaliation TargetUnit = unit (priority) before owner"
+    },
+    {
+      "id": "ArmyService.RedirectHit()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "existing"
+    },
+    {
+      "id": "ArmyService.GetUnitStats()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "existing"
+    },
+    {
+      "id": "ArmyService.Equip()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "existing"
+    },
+    {
+      "id": "ArmyService.Init()",
+      "file": "server/ArmyService.lua",
+      "community": 2,
+      "status": "existing"
+    },
+    {
+      "id": "CombatService.onMonsterInRange()",
+      "file": "server/CombatService.lua",
+      "community": 0,
+      "status": "updated",
+      "role": "Handles wild monster attacks against targetUnit (pet) with fallback to player"
+    },
+    {
+      "id": "CombatService.CalcDamage()",
+      "file": "server/CombatService.lua",
+      "community": 0,
+      "status": "existing"
+    },
+    {
+      "id": "CombatService.DamageWild()",
+      "file": "server/CombatService.lua",
+      "community": 0,
+      "status": "existing"
+    },
+    {
+      "id": "CombatService.GetPlayerStats()",
+      "file": "server/CombatService.lua",
+      "community": 0,
+      "status": "existing"
+    },
+    {
+      "id": "CombatService.Init()",
+      "file": "server/CombatService.lua",
+      "community": 0,
+      "status": "existing"
+    },
+    {
+      "id": "MonsterAnimator.PlayAttack()",
+      "file": "server/MonsterAnimator.lua",
+      "community": 1,
+      "status": "existing",
+      "role": "Cross-community bridge (betweenness 0.213)"
+    },
+    {
+      "id": "DataService.Get()",
+      "file": "server/DataService.lua",
+      "community": 3,
+      "status": "existing",
+      "role": "Top God Node (41 edges, betweenness 0.165)"
+    },
+    {
+      "id": "PlotPetService.Refresh()",
+      "file": "server/PlotPetService.lua",
+      "community": 3,
+      "status": "existing"
+    },
+    {
+      "id": "MonsterConfig.GetStats()",
+      "file": "shared/MonsterConfig.lua",
+      "community": null,
+      "status": "existing"
+    },
+    {
+      "id": "SkillConfig.GetBonus()",
+      "file": "shared/SkillConfig.lua",
+      "community": null,
+      "status": "existing"
+    },
+    {
+      "id": "EconomyService.baseGold()",
+      "file": "server/EconomyService.lua",
+      "community": 8,
+      "status": "existing"
+    },
+    {
+      "id": "EconomyService.GetSkillBonus()",
+      "file": "server/EconomyService.lua",
+      "community": 8,
+      "status": "existing"
+    },
+    {
+      "id": "MonsterFactory.addNameTag()",
+      "file": "server/MonsterFactory.lua",
+      "community": 5,
+      "status": "existing"
+    },
+    {
+      "id": "UIStyle.bar()",
+      "file": "shared/UIStyle.lua",
+      "community": 9,
+      "status": "existing"
+    }
+  ],
+  "edges": [
+    {
+      "source": "ArmyService.FindNearbyPlayerPet()",
+      "target": "MonsterAI.FindNearbyPlayerPet",
+      "relation": "binds_hook",
+      "extraction": "EXTRACTED",
+      "status": "new"
+    },
+    {
+      "source": "ArmyService.FindAnyNearbyPet()",
+      "target": "MonsterAI.FindAnyNearbyPet",
+      "relation": "binds_hook",
+      "extraction": "EXTRACTED",
+      "status": "new"
+    },
+    {
+      "source": "ArmyService.FindAnyNearbyPet()",
+      "target": "ArmyService.FindNearbyPlayerPet()",
+      "relation": "calls",
+      "extraction": "EXTRACTED",
+      "status": "new"
+    },
+    {
+      "source": "MonsterAI.think()",
+      "target": "MonsterAI.FindAnyNearbyPet",
+      "relation": "calls_hook",
+      "extraction": "EXTRACTED",
+      "status": "new"
+    },
+    {
+      "source": "MonsterAI.think()",
+      "target": "MonsterAI.FindNearbyPlayerPet",
+      "relation": "calls_hook",
+      "extraction": "EXTRACTED",
+      "status": "new"
+    },
+    {
+      "source": "MonsterAI.think()",
+      "target": "MonsterAI.OnInRange",
+      "relation": "calls_hook",
+      "extraction": "EXTRACTED",
+      "status": "updated"
+    },
+    {
+      "source": "CombatService.Init()",
+      "target": "MonsterAI.OnInRange",
+      "relation": "binds_hook",
+      "extraction": "EXTRACTED",
+      "status": "existing"
+    },
+    {
+      "source": "MonsterAI.OnInRange",
+      "target": "CombatService.onMonsterInRange()",
+      "relation": "dispatches_to",
+      "extraction": "EXTRACTED",
+      "status": "updated"
+    },
+    {
+      "source": "CombatService.onMonsterInRange()",
+      "target": "MonsterAnimator.PlayAttack()",
+      "relation": "calls",
+      "extraction": "EXTRACTED",
+      "status": "updated"
+    },
+    {
+      "source": "CombatService.onMonsterInRange()",
+      "target": "CombatService.CalcDamage()",
+      "relation": "calls",
+      "extraction": "EXTRACTED",
+      "status": "updated"
+    },
+    {
+      "source": "ArmyService.attackWild()",
+      "target": "MonsterAI.think()",
+      "relation": "sets_target_unit_state",
+      "extraction": "EXTRACTED",
+      "status": "updated"
+    },
+    {
+      "source": "ArmyService.Init()",
+      "target": "ArmyService.RedirectHit()",
+      "relation": "binds_hook",
+      "extraction": "EXTRACTED",
+      "status": "existing"
+    },
+    {
+      "source": "ArmyService.GetUnitStats()",
+      "target": "MonsterConfig.GetStats()",
+      "relation": "calls",
+      "extraction": "INFERRED",
+      "status": "existing"
+    },
+    {
+      "source": "CombatService.GetPlayerStats()",
+      "target": "SkillConfig.GetBonus()",
+      "relation": "calls",
+      "extraction": "INFERRED",
+      "status": "existing"
+    },
+    {
+      "source": "EconomyService.baseGold()",
+      "target": "MonsterConfig.GetStats()",
+      "relation": "calls",
+      "extraction": "INFERRED",
+      "status": "existing"
+    },
+    {
+      "source": "EconomyService.GetSkillBonus()",
+      "target": "SkillConfig.GetBonus()",
+      "relation": "calls",
+      "extraction": "INFERRED",
+      "status": "existing"
+    },
+    {
+      "source": "MonsterFactory.addNameTag()",
+      "target": "UIStyle.bar()",
+      "relation": "calls",
+      "extraction": "INFERRED",
+      "status": "existing"
+    }
+  ],
+  "suggested_questions": [
+    "Why does MonsterAnimator.PlayAttack() connect Monster Animation to Combat & Service Wiring, Army System? (betweenness 0.213)",
+    "Are the 39 inferred relationships involving DataService.Get() actually correct?",
+    "Should Combat & Service Wiring be split into smaller, more focused modules? (cohesion 0.092)",
+    "Why does DataService.Get() connect Plot Pets to 7 other communities? (betweenness 0.165)",
+    "Are the 3 inferred relationships involving PlotPetService.Refresh() actually correct?",
+    "Should Monster Animation be split into smaller, more focused modules? (cohesion 0.141)",
+    "Why does think() connect Army System to Monster Animation and Monster AI & Pathfinding? (betweenness 0.140)"
+  ]
+}

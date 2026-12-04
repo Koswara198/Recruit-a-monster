@@ -1,0 +1,14 @@
+# Local Roblox place files and build output
+*.rbxl
+*.rbxlx
+/build/
+
+# JavaScript dependencies
+node_modules/
+
+# Editor and operating-system temporary files
+*.tmp
+*.swp
+*.bak
+.DS_Store
+Thumbs.db
