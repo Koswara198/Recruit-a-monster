@@ -3,63 +3,918 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Recruit a Monsters - Code Graph</title>
+<title>Recruit a Monsters · Code Graph</title>
 <style>
-  :root { --bg:#14151c; --fg:#e8e9f1; --mut:#9a9db3; --ok:#6ee07a; --warn:#ffd23c; }
+  :root {
+    --bg: #0c0e14;
+    --bg-elev: #131722;
+    --bg-card: rgba(22, 27, 40, 0.82);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --fg: #eef2ff;
+    --mut: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --new: #22c55e;
+    --upd: #f59e0b;
+    --hl-bg: rgba(56, 189, 248, 0.14);
+    --hl-border: #38bdf8;
+    --hl-glow: 0 0 18px rgba(56, 189, 248, 0.35);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
   * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px system-ui, sans-serif; }
-  body { display:flex; flex-direction:column; }
-  header { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:10px 16px; border-bottom:1px solid #2a2c3a; }
-  h1 { font-size:16px; margin:0; }
-  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; }
-  .dot.stale { background:var(--warn); }
-  .mut { color:var(--mut); }
-  a { color:#7db4ff; }
-  iframe { flex:1; width:100%; border:0; background:#fff; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background:
+      radial-gradient(900px 420px at 12% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+      radial-gradient(760px 380px at 88% -12%, rgba(129, 140, 248, 0.12), transparent 60%),
+      var(--bg);
+    color: var(--fg);
+    font: 14px/1.5 var(--sans);
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Topbar / Header ───────────────────────────────────────── */
+  header {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    padding: 12px 18px;
+    background: rgba(15, 18, 28, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(129, 140, 248, 0.28));
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    color: #e0f2fe;
+    font-weight: 700;
+    font-size: 13px;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+  }
+
+  h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+
+  /* ── Status & Latest Update Pill ───────────────────────────── */
+  .meta-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid var(--border);
+    color: var(--fg);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+    animation: pulse-ok 2s infinite;
+  }
+
+  .dot.stale {
+    background: var(--warn);
+    animation: none;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.55);
+  }
+
+  @keyframes pulse-ok {
+    0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+    70%  { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+
+  /* Latest Update Badge in Header */
+  .latest-update-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #e2e8f0;
+    background: linear-gradient(90deg, rgba(52, 211, 153, 0.14), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .latest-update-pill:hover {
+    transform: translateY(-1px);
+    border-color: rgba(52, 211, 153, 0.65);
+    box-shadow: 0 0 16px rgba(52, 211, 153, 0.22);
+  }
+
+  .latest-update-pill.has-fresh {
+    animation: latest-flash 1.6s ease-out 2;
+  }
+
+  @keyframes latest-flash {
+    0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+    50%  { box-shadow: 0 0 18px 2px rgba(52, 211, 153, 0.42); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+
+  .latest-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #052e16;
+    background: var(--ok);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .commit-code {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  /* ── Header Actions ────────────────────────────────────────── */
+  .actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn:hover {
+    background: rgba(51, 65, 85, 0.85);
+    border-color: var(--border-strong);
+    color: #fff;
+  }
+
+  .btn-primary {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.38);
+    color: #bae6fd;
+  }
+
+  .btn-primary:hover {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: rgba(56, 189, 248, 0.7);
+  }
+
+  /* ── Workspace Layout (Graph + Collapsible Latest Update Drawer) ── */
+  .workspace {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    background: #0b0d13;
+  }
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b0d13;
+  }
+
+  .loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(11, 13, 19, 0.86);
+    backdrop-filter: blur(6px);
+    color: var(--mut);
+    font-size: 13px;
+    z-index: 10;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+
+  .loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(148, 163, 184, 0.2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Latest Update Side Panel ──────────────────────────────── */
+  .update-panel {
+    width: 340px;
+    max-width: 90vw;
+    background: rgba(15, 19, 30, 0.94);
+    backdrop-filter: blur(16px);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.22s ease, opacity 0.2s ease, border-color 0.2s ease;
+  }
+
+  .update-panel.collapsed {
+    width: 0;
+    opacity: 0;
+    border-left-color: transparent;
+    pointer-events: none;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.08), transparent);
+  }
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
+  }
+
+  /* Latest Update Card */
+  .latest-card {
+    position: relative;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px rgba(0, 0, 0, 0.24);
+  }
+
+  .latest-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--ok), var(--accent));
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
+  }
+
+  .latest-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .latest-feature {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .latest-date {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ok);
+    background: rgba(52, 211, 153, 0.12);
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .latest-summary {
+    margin: 0;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mut);
+    margin: 2px 0 6px;
+  }
+
+  /* ── Highlighted Line Function CSS ─────────────────────────── */
+  .fn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fn-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px 8px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.65);
+    color: #e2e8f0;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+      background 0.18s ease,
+      border-color 0.18s ease,
+      transform 0.15s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .fn-line::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .fn-line:hover {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(148, 163, 184, 0.34);
+    transform: translateX(2px);
+  }
+
+  /* Status accents for latest update functions */
+  .fn-line[data-status="new"]::before { background: var(--new); }
+  .fn-line[data-status="updated"]::before { background: var(--upd); }
+
+  /* Active / Highlighted Line Function state */
+  .fn-line.is-highlighted {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.12) 70%, rgba(15, 23, 42, 0.72));
+    border-color: var(--hl-border);
+    color: #ffffff;
+    box-shadow: var(--hl-glow), inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    transform: translateX(3px);
+  }
+
+  .fn-line.is-highlighted::before {
+    width: 4px;
+    background: linear-gradient(180deg, #38bdf8, #818cf8);
+    box-shadow: 0 0 12px #38bdf8;
+  }
+
+  .fn-line.is-highlighted::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: fn-sweep 1.2s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes fn-sweep {
+    to { transform: translateX(100%); }
+  }
+
+  .fn-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fn-badge {
+    flex-shrink: 0;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  .fn-badge.new {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.16);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+
+  .fn-badge.updated {
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .file-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #93c5fd;
+    background: rgba(30, 58, 138, 0.28);
+    border: 1px solid rgba(96, 165, 250, 0.22);
+    padding: 4px 8px;
+    border-radius: 6px;
+    word-break: break-all;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    font-family: var(--mono);
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mut);
+  }
+
+  @media (max-width: 780px) {
+    .update-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 15;
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.5);
+    }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Recruit a Monsters &middot; Code Graph</h1>
-  <span><span id="dot" class="dot"></span><span id="status">memuat...</span></span>
-  <span class="mut" id="time"></span>
-  <span style="margin-left:auto"><a href="GRAPH_REPORT.md">Report</a> &middot; <a href="graph.json">graph.json</a></span>
+  <div class="brand">
+    <div class="brand-icon">RM</div>
+    <h1>
+      Recruit a Monsters
+      <span class="subtitle">Code Graph</span>
+    </h1>
+  </div>
+
+  <div class="meta-group">
+    <span class="pill">
+      <span id="dot" class="dot"></span>
+      <span id="status">memuat...</span>
+    </span>
+
+    <button id="latestBtn" class="latest-update-pill" type="button" title="Lihat detail Latest Update">
+      <span class="latest-tag">Latest</span>
+      <span id="time">memeriksa pembaruan...</span>
+      <span id="commit" class="commit-code" hidden></span>
+    </button>
+  </div>
+
+  <div class="actions">
+    <button id="refreshBtn" class="btn" type="button" title="Muat ulang graph">↻ Refresh</button>
+    <a class="btn" href="GRAPH_REPORT.md" target="_blank" rel="noopener">Report</a>
+    <a class="btn btn-primary" href="graph.json" target="_blank" rel="noopener">graph.json</a>
+  </div>
 </header>
-<iframe id="view" title="Graph"></iframe>
+
+<div class="workspace">
+  <div class="stage">
+    <div id="loader" class="loader">
+      <div class="spinner"></div>
+      <span>Memuat visualisasi Code Graph...</span>
+    </div>
+    <iframe id="view" title="Code Graph"></iframe>
+  </div>
+
+  <aside id="updatePanel" class="update-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="dot" style="animation:none"></span>
+        <span>Latest Update &amp; Functions</span>
+      </div>
+      <button id="closePanel" class="btn" type="button" style="padding:3px 8px;">✕</button>
+    </div>
+
+    <div class="panel-body" id="panelBody">
+      <div class="latest-card">
+        <div class="latest-card-head">
+          <span class="latest-feature" id="updFeature">Sinkronisasi terbaru</span>
+          <span class="latest-date" id="updDate">live</span>
+        </div>
+        <p class="latest-summary" id="updSummary">
+          Memuat ringkasan pembaruan dari graph.json...
+        </p>
+      </div>
+
+      <div class="stats-grid" id="statsGrid" hidden>
+        <div class="stat-box"><div class="stat-val" id="statNodes">-</div><div class="stat-lbl">Nodes</div></div>
+        <div class="stat-box"><div class="stat-val" id="statEdges">-</div><div class="stat-lbl">Edges</div></div>
+        <div class="stat-box"><div class="stat-val" id="statComm">-</div><div class="stat-lbl">Groups</div></div>
+      </div>
+
+      <div id="fnSection" hidden>
+        <div class="section-label">Highlighted / Updated Functions</div>
+        <div class="fn-list" id="fnList"></div>
+      </div>
+
+      <div id="filesSection" hidden>
+        <div class="section-label">Modified Files</div>
+        <div class="fn-list" id="filesList"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
 <script>
 (function () {
-  var POLL_MS = 30000, current = null;
+  var POLL_MS = 30000;
+  var currentCommit = null;
+  var activeFnName = null;
+
   var view = document.getElementById("view");
+  var loader = document.getElementById("loader");
   var dot = document.getElementById("dot");
   var statusEl = document.getElementById("status");
   var timeEl = document.getElementById("time");
+  var commitEl = document.getElementById("commit");
+  var latestBtn = document.getElementById("latestBtn");
+  var refreshBtn = document.getElementById("refreshBtn");
+  var updatePanel = document.getElementById("updatePanel");
+  var closePanel = document.getElementById("closePanel");
+
+  /* ── CSS yang di-inject ke dalam iframe graph.html (same-origin) ──
+     Menambahkan styling untuk:
+     1. Line / edge & function yang sedang di-highlight
+     2. Marker node/function pada Latest Update
+     3. Dark scrollbar & polish tampilan graph
+  */
+  var IFRAME_ENHANCE_CSS = [
+    "/* ZeroScript / WebView Graph Enhancements */",
+    "html, body { background-color: #0b0d13 !important; color: #eef2ff !important; }",
+    "::-webkit-scrollbar { width: 8px; height: 8px; }",
+    "::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.28); border-radius: 999px; }",
+
+    "/* ── Highlighted Line Function (Code/List/Sidebar) ── */",
+    ".fn-line-highlight, .highlighted, .highlight, .is-highlighted, .line-highlight, .active-function, [data-highlighted='true'] {",
+    "  position: relative;",
+    "  background: linear-gradient(90deg, rgba(56,189,248,0.26), rgba(129,140,248,0.14)) !important;",
+    "  border-left: 3px solid #38bdf8 !important;",
+    "  color: #ffffff !important;",
+    "  box-shadow: 0 0 18px rgba(56,189,248,0.38), inset 0 0 0 1px rgba(56,189,248,0.3) !important;",
+    "  border-radius: 6px;",
+    "  transition: all 0.2s ease !important;",
+    "}",
+
+    "/* ── Highlighted SVG Line / Edge antar Function ── */",
+    "svg line.highlighted, svg path.highlighted, svg line.active, svg path.active, svg .edge.highlighted, svg [data-highlighted='true'] {",
+    "  stroke: #38bdf8 !important;",
+    "  stroke-width: 3px !important;",
+    "  stroke-dasharray: 7 4;",
+    "  filter: drop-shadow(0 0 6px rgba(56,189,248,0.85)) !important;",
+    "  animation: zs-edge-flow 1.1s linear infinite !important;",
+    "  opacity: 1 !important;",
+    "}",
+    "@keyframes zs-edge-flow { to { stroke-dashoffset: -22; } }",
+
+    "/* ── Highlighted Node Function di SVG ── */",
+    "svg .node.highlighted circle, svg .node.active circle, svg circle.highlighted {",
+    "  stroke: #38bdf8 !important;",
+    "  stroke-width: 3px !important;",
+    "  filter: drop-shadow(0 0 10px rgba(56,189,248,0.9)) !important;",
+    "}",
+
+    "/* ── Latest Update Badge / Node Accent ── */",
+    ".latest-update, [data-status='new'], [data-status='updated'] {",
+    "  border-left: 3px solid #34d399 !important;",
+    "  background: rgba(52,211,153,0.12) !important;",
+    "  box-shadow: 0 0 14px rgba(52,211,153,0.25) !important;",
+    "}"
+  ].join("\n");
+
+  function injectIframeStyles() {
+    try {
+      var doc = view.contentDocument || view.contentWindow.document;
+      if (!doc || !doc.head) return;
+      var style = doc.getElementById("zs-webview-enhance");
+      if (!style) {
+        style = doc.createElement("style");
+        style.id = "zs-webview-enhance";
+        doc.head.appendChild(style);
+      }
+      style.textContent = IFRAME_ENHANCE_CSS;
+    } catch (e) {
+      // Abaikan jika cross-origin / file://
+    }
+  }
+
+  function highlightFunctionInIframe(fnName) {
+    try {
+      var doc = view.contentDocument || view.contentWindow.document;
+      if (!doc) return;
+      var prev = doc.querySelectorAll(".fn-line-highlight");
+      for (var i = 0; i < prev.length; i++) prev[i].classList.remove("fn-line-highlight");
+
+      if (!fnName) return;
+      var query = fnName.replace(/\(\)$/, "").toLowerCase();
+
+      // Jika graph.html memiliki input pencarian (seperti graphify/vis), isi otomatis
+      var searchInput = doc.querySelector("input[type='search'], input[type='text'], #search");
+      if (searchInput) {
+        searchInput.value = query;
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
+      // Highlight elemen teks/node/line yang cocok di DOM iframe
+      var candidates = doc.querySelectorAll("li, tr, code, pre, span, a, g, text");
+      for (var j = 0; j < candidates.length; j++) {
+        var el = candidates[j];
+        if (el.children.length <= 2 && (el.textContent || "").toLowerCase().indexOf(query) !== -1) {
+          el.classList.add("fn-line-highlight");
+        }
+      }
+    } catch (e) {
+      // Abaikan jika cross-origin
+    }
+  }
+
+  view.addEventListener("load", function () {
+    loader.classList.add("hidden");
+    injectIframeStyles();
+    if (activeFnName) highlightFunctionInIframe(activeFnName);
+  });
 
   function ago(iso) {
-    var s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    var ts = Date.parse(iso);
+    if (isNaN(ts)) return iso || "baru saja";
+    var s = Math.max(0, (Date.now() - ts) / 1000);
     if (s < 90) return "baru saja";
     if (s < 5400) return Math.round(s / 60) + " menit lalu";
     if (s < 129600) return Math.round(s / 3600) + " jam lalu";
     return Math.round(s / 86400) + " hari lalu";
   }
 
+  function renderFnItem(name, status) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "fn-line";
+    btn.setAttribute("data-status", status);
+
+    var label = document.createElement("span");
+    label.className = "fn-name";
+    label.textContent = name;
+
+    var badge = document.createElement("span");
+    badge.className = "fn-badge " + status;
+    badge.textContent = status === "new" ? "NEW" : "UPD";
+
+    btn.appendChild(label);
+    btn.appendChild(badge);
+
+    btn.addEventListener("click", function () {
+      var all = document.querySelectorAll(".fn-line.is-highlighted");
+      for (var i = 0; i < all.length; i++) all[i].classList.remove("is-highlighted");
+      if (activeFnName === name) {
+        activeFnName = null;
+        highlightFunctionInIframe(null);
+      } else {
+        activeFnName = name;
+        btn.classList.add("is-highlighted");
+        highlightFunctionInIframe(name);
+      }
+    });
+
+    return btn;
+  }
+
+  function loadGraphDetails(cacheKey) {
+    fetch("graph.json?v=" + encodeURIComponent(cacheKey || Date.now()), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        var sum = data.summary || {};
+        var nodesCount = sum.total_nodes || (Array.isArray(data.nodes) ? data.nodes.length : null);
+        var edgesCount = sum.total_edges || (Array.isArray(data.edges) ? data.edges.length : null);
+        var commCount = sum.total_communities || (Array.isArray(data.communities) ? data.communities.length : null);
+
+        if (nodesCount !== null || edgesCount !== null) {
+          document.getElementById("statsGrid").hidden = false;
+          document.getElementById("statNodes").textContent = nodesCount != null ? nodesCount : "-";
+          document.getElementById("statEdges").textContent = edgesCount != null ? edgesCount : "-";
+          document.getElementById("statComm").textContent = commCount != null ? commCount : "-";
+        }
+
+        var updates = data.recent_updates;
+        if (Array.isArray(updates) && updates.length > 0) {
+          var latest = updates[0];
+          document.getElementById("updFeature").textContent = latest.feature || "Latest Update";
+          document.getElementById("updDate").textContent = latest.date || data.last_updated || "latest";
+          document.getElementById("updSummary").textContent = latest.summary || "Graph berhasil diperbarui.";
+
+          var fnList = document.getElementById("fnList");
+          fnList.innerHTML = "";
+          var added = latest.added_nodes || [];
+          var updated = latest.updated_nodes || [];
+          added.forEach(function (fn) { fnList.appendChild(renderFnItem(fn, "new")); });
+          updated.forEach(function (fn) { fnList.appendChild(renderFnItem(fn, "updated")); });
+          document.getElementById("fnSection").hidden = (added.length + updated.length) === 0;
+
+          var files = latest.modified_files || [];
+          var filesList = document.getElementById("filesList");
+          filesList.innerHTML = "";
+          files.forEach(function (f) {
+            var div = document.createElement("div");
+            div.className = "file-chip";
+            div.textContent = f;
+            filesList.appendChild(div);
+          });
+          document.getElementById("filesSection").hidden = files.length === 0;
+        } else {
+          document.getElementById("updFeature").textContent = data.project || "Code Graph";
+          document.getElementById("updDate").textContent = data.last_updated || "live";
+          document.getElementById("updSummary").textContent =
+            "Graph aktif dan tersinkronisasi otomatis dengan commit terbaru.";
+        }
+      })
+      .catch(function () {
+        document.getElementById("updSummary").textContent =
+          "Menampilkan graph terbaru. Klik Report atau graph.json untuk melihat detail mentah.";
+      });
+  }
+
   function check() {
     fetch("meta.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (m) {
-        timeEl.textContent = "diperbarui " + ago(m.time) + " (" + String(m.commit).slice(0, 7) + ")";
+        var shortSha = String(m.commit || "").slice(0, 7);
+        timeEl.textContent = "diperbarui " + ago(m.time);
+        if (shortSha) {
+          commitEl.textContent = shortSha;
+          commitEl.hidden = false;
+        }
         dot.className = "dot";
         statusEl.textContent = "live";
-        if (m.commit !== current) {
-          current = m.commit;
-          view.src = "graph.html?v=" + m.commit; // muat ulang hanya jika ada versi baru
+
+        if (m.commit !== currentCommit) {
+          var isRefresh = currentCommit !== null;
+          currentCommit = m.commit;
+          loader.classList.remove("hidden");
+          view.src = "graph.html?v=" + encodeURIComponent(m.commit);
+          loadGraphDetails(m.commit);
+          if (isRefresh) {
+            latestBtn.classList.remove("has-fresh");
+            void latestBtn.offsetWidth;
+            latestBtn.classList.add("has-fresh");
+          }
         }
       })
       .catch(function () {
         dot.className = "dot stale";
-        statusEl.textContent = "tidak bisa memeriksa pembaruan";
-        if (current === null) { current = "fallback"; view.src = "graph.html"; }
+        statusEl.textContent = "offline / fallback";
+        timeEl.textContent = "tidak bisa memeriksa pembaruan";
+        if (currentCommit === null) {
+          currentCommit = "fallback";
+          loader.classList.remove("hidden");
+          view.src = "graph.html";
+          loadGraphDetails("fallback");
+        }
       });
   }
+
+  latestBtn.addEventListener("click", function () {
+    updatePanel.classList.toggle("collapsed");
+  });
+
+  closePanel.addEventListener("click", function () {
+    updatePanel.classList.add("collapsed");
+  });
+
+  refreshBtn.addEventListener("click", function () {
+    loader.classList.remove("hidden");
+    view.src = "graph.html?v=" + Date.now();
+    loadGraphDetails(Date.now());
+  });
 
   check();
   setInterval(check, POLL_MS);
