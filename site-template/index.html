@@ -261,16 +261,6 @@
     background: var(--bg);
   }
 
-  /* Canvas overlay di atas iframe: merender garis solid neon + pulse orb tanpa menyentuh canvas asli */
-  .canvas-neon-overlay {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 6;
-  }
-
   .loader {
     position: absolute;
     inset: 0;
@@ -422,6 +412,7 @@
     margin: 2px 0 6px;
   }
 
+  /* Highlighted Line Function CSS */
   .fn-list {
     display: flex;
     flex-direction: column;
@@ -614,13 +605,12 @@
 </header>
 
 <div class="workspace">
-  <div class="stage" id="stage">
+  <div class="stage">
     <div id="loader" class="loader">
       <div class="spinner"></div>
       <span>Memuat Neon Code Graph...</span>
     </div>
     <iframe id="view" title="Code Graph"></iframe>
-    <canvas id="neonOverlay" class="canvas-neon-overlay"></canvas>
   </div>
 
   <aside id="updatePanel" class="update-panel">
@@ -668,10 +658,7 @@
   var currentCommit = null;
   var activeFnName = null;
 
-  var stage = document.getElementById("stage");
   var view = document.getElementById("view");
-  var overlay = document.getElementById("neonOverlay");
-  var octx = overlay.getContext("2d");
   var loader = document.getElementById("loader");
   var dot = document.getElementById("dot");
   var statusEl = document.getElementById("status");
@@ -682,137 +669,23 @@
   var updatePanel = document.getElementById("updatePanel");
   var closePanel = document.getElementById("closePanel");
 
-  /* ── Canvas Neon Solid Overlay (Garis Solid + Pulse Orb) ──
-     Karena graph.html memakai <canvas> (vis-network/cytoscape/force-graph),
-     overlay ini menggambar garis SOLID (setLineDash([])) berwarna neon
-     dengan orb energi mengalir di atas posisi klik/highlight tanpa mengubah canvas asli.
-  */
-  var activeRays = [];
-  var rafId = null;
-
-  function resizeOverlay() {
-    var rect = stage.getBoundingClientRect();
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    overlay.width = Math.max(1, Math.floor(rect.width * dpr));
-    overlay.height = Math.max(1, Math.floor(rect.height * dpr));
-    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function spawnRaysFromPoint(x, y) {
-    var w = stage.clientWidth;
-    var h = stage.clientHeight;
-    if (w < 20 || h < 20) return;
-
-    var rays = [];
-    var count = 7;
-    for (var i = 0; i < count; i++) {
-      var angle = (Math.PI * 2 * i) / count + 0.35;
-      var len = Math.min(w, h) * (0.14 + (i % 3) * 0.055);
-      var tx = Math.max(24, Math.min(w - 24, x + Math.cos(angle) * len));
-      var ty = Math.max(24, Math.min(h - 24, y + Math.sin(angle) * len));
-      rays.push({
-        x1: x, y1: y,
-        x2: tx, y2: ty,
-        phase: (i * 0.17) % 1,
-        speed: 0.008 + (i % 3) * 0.0025,
-        color: i % 3 === 0 ? "#00f0ff" : (i % 3 === 1 ? "#7b5cff" : "#00ffaa")
-      });
-    }
-    activeRays = rays;
-    startOverlayLoop();
-  }
-
-  function drawOverlayFrame() {
-    var w = stage.clientWidth;
-    var h = stage.clientHeight;
-    octx.clearRect(0, 0, w, h);
-
-    if (!activeRays.length) {
-      rafId = null;
-      return;
-    }
-
-    for (var i = 0; i < activeRays.length; i++) {
-      var r = activeRays[i];
-      r.phase = (r.phase + r.speed) % 1;
-
-      var grad = octx.createLinearGradient(r.x1, r.y1, r.x2, r.y2);
-      grad.addColorStop(0, "rgba(0, 240, 255, 0.88)");
-      grad.addColorStop(0.55, "rgba(123, 92, 255, 0.72)");
-      grad.addColorStop(1, "rgba(0, 255, 170, 0.15)");
-
-      // Garis SOLID (tidak putus-putus)
-      octx.save();
-      octx.setLineDash([]);
-      octx.lineCap = "round";
-      octx.lineWidth = 2.4;
-      octx.strokeStyle = grad;
-      octx.shadowColor = r.color;
-      octx.shadowBlur = 12;
-      octx.beginPath();
-      octx.moveTo(r.x1, r.y1);
-      octx.lineTo(r.x2, r.y2);
-      octx.stroke();
-
-      // Pulse orb yang mengalir di sepanjang garis solid
-      var px = r.x1 + (r.x2 - r.x1) * r.phase;
-      var py = r.y1 + (r.y2 - r.y1) * r.phase;
-      octx.fillStyle = "#ffffff";
-      octx.shadowColor = "#00f0ff";
-      octx.shadowBlur = 14;
-      octx.beginPath();
-      octx.arc(px, py, 3, 0, Math.PI * 2);
-      octx.fill();
-      octx.restore();
-    }
-
-    rafId = requestAnimationFrame(drawOverlayFrame);
-  }
-
-  function startOverlayLoop() {
-    if (!rafId) rafId = requestAnimationFrame(drawOverlayFrame);
-  }
-
-  function bindIframeCanvasListener() {
+  function syncSearchInIframe(fnName) {
     try {
       var doc = view.contentDocument || view.contentWindow.document;
-      if (!doc || doc.__zsCanvasBound) return;
-      doc.__zsCanvasBound = true;
-
-      // Dark background polish untuk iframe
-      if (doc.head && !doc.getElementById("zs-canvas-dark")) {
-        var st = doc.createElement("style");
-        st.id = "zs-canvas-dark";
-        st.textContent = "html, body { background: #050811 !important; }";
-        doc.head.appendChild(st);
+      if (!doc) return;
+      var searchInput = doc.querySelector("input[type='search'], input[type='text'], #search");
+      if (searchInput) {
+        searchInput.value = fnName ? fnName.replace(/\(\)$/, "") : "";
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
-
-      doc.addEventListener("pointerdown", function (e) {
-        var rect = view.getBoundingClientRect();
-        var stageRect = stage.getBoundingClientRect();
-        var px = (rect.left - stageRect.left) + e.clientX;
-        var py = (rect.top - stageRect.top) + e.clientY;
-        spawnRaysFromPoint(px, py);
-      }, true);
-    } catch (err) {
+    } catch (e) {
       // Abaikan jika cross-origin
     }
   }
 
-  // Fallback klik langsung pada stage jika event tertahan di iframe
-  stage.addEventListener("pointerdown", function (e) {
-    if (e.target.closest("#updatePanel") || e.target.closest("#loader")) return;
-    var stageRect = stage.getBoundingClientRect();
-    spawnRaysFromPoint(e.clientX - stageRect.left, e.clientY - stageRect.top);
-  });
-
-  window.addEventListener("resize", resizeOverlay);
-  resizeOverlay();
-
   view.addEventListener("load", function () {
     loader.classList.add("hidden");
-    resizeOverlay();
-    bindIframeCanvasListener();
+    if (activeFnName) syncSearchInIframe(activeFnName);
   });
 
   function ago(iso) {
@@ -823,25 +696,6 @@
     if (s < 5400) return Math.round(s / 60) + " menit lalu";
     if (s < 129600) return Math.round(s / 3600) + " jam lalu";
     return Math.round(s / 86400) + " hari lalu";
-  }
-
-  function highlightFunctionInIframe(fnName) {
-    try {
-      var doc = view.contentDocument || view.contentWindow.document;
-      if (!doc || !fnName) {
-        activeRays = [];
-        return;
-      }
-      var query = fnName.replace(/\(\)$/, "").toLowerCase();
-      var searchInput = doc.querySelector("input[type='search'], input[type='text'], #search");
-      if (searchInput) {
-        searchInput.value = query;
-        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      spawnRaysFromPoint(stage.clientWidth * 0.45, stage.clientHeight * 0.5);
-    } catch (err) {
-      // Abaikan jika cross-origin
-    }
   }
 
   function renderFnItem(name, status) {
@@ -866,11 +720,11 @@
       for (var i = 0; i < all.length; i++) all[i].classList.remove("is-highlighted");
       if (activeFnName === name) {
         activeFnName = null;
-        highlightFunctionInIframe(null);
+        syncSearchInIframe(null);
       } else {
         activeFnName = name;
         btn.classList.add("is-highlighted");
-        highlightFunctionInIframe(name);
+        syncSearchInIframe(name);
       }
     });
 

@@ -3,12 +3,10 @@ name: Graph Pages
 on:
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "site-template/**"
-      - ".github/workflows/graph-pages.yml"
+    paths: ["game/**"]
   workflow_dispatch:
 
+# Push beruntun dari plugin (banyak commit kecil) -> hanya build terakhir yang jalan
 concurrency:
   group: graph
   cancel-in-progress: true
@@ -23,27 +21,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install graphify
         run: pip install graphifyy
-
       - name: Build graph (AST saja, tanpa LLM)
-        working-directory: src
+        working-directory: game
         run: graphify update .
-
       - name: Susun situs (HANYA hasil graph, tanpa source script)
         run: |
-          mkdir -p site
+          mkdir site
           cp site-template/index.html site/
-          cp src/graphify-out/graph.json src/graphify-out/graph.html src/graphify-out/GRAPH_REPORT.md site/
+          cp game/graphify-out/graph.json game/graphify-out/graph.html game/graphify-out/GRAPH_REPORT.md site/
           printf '{"commit":"%s","time":"%s"}' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/meta.json
-
       - uses: actions/configure-pages@v5
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
