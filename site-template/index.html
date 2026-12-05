@@ -45,6 +45,7 @@
     flex-direction: column;
   }
 
+  /* ── Topbar / Header ───────────────────────────────────────── */
   header {
     position: relative;
     z-index: 20;
@@ -103,6 +104,7 @@
     text-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
   }
 
+  /* ── Status & Latest Update Pill ───────────────────────────── */
   .meta-group {
     display: flex;
     flex-wrap: wrap;
@@ -197,6 +199,7 @@
     border-radius: 5px;
   }
 
+  /* ── Header Actions ────────────────────────────────────────── */
   .actions {
     margin-left: auto;
     display: flex;
@@ -239,6 +242,7 @@
     box-shadow: 0 0 18px rgba(0, 240, 255, 0.32);
   }
 
+  /* ── Workspace Layout ──────────────────────────────────────── */
   .workspace {
     position: relative;
     flex: 1;
@@ -295,6 +299,7 @@
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* ── Latest Update Side Panel (Neon Circuit Box Style) ─────── */
   .update-panel {
     width: 344px;
     max-width: 90vw;
@@ -350,6 +355,7 @@
     border-radius: 999px;
   }
 
+  /* Latest Update Card */
   .latest-card {
     position: relative;
     padding: 13px 14px;
@@ -412,7 +418,7 @@
     margin: 2px 0 6px;
   }
 
-  /* Highlighted Line Function CSS */
+  /* ── Highlighted Line Function CSS (Solid Neon Glow + Energy Sweep) ── */
   .fn-list {
     display: flex;
     flex-direction: column;
@@ -464,6 +470,7 @@
   .fn-line[data-status="new"]::before { background: var(--new); }
   .fn-line[data-status="updated"]::before { background: var(--upd); }
 
+  /* Active / Highlighted Line Function */
   .fn-line.is-highlighted {
     background: linear-gradient(90deg, rgba(0, 240, 255, 0.2), rgba(123, 92, 255, 0.16) 65%, rgba(0, 255, 170, 0.08));
     border-color: var(--neon-cyan);
@@ -669,15 +676,204 @@
   var updatePanel = document.getElementById("updatePanel");
   var closePanel = document.getElementById("closePanel");
 
-  function syncSearchInIframe(fnName) {
+  /* ── CSS Neon Circuit Flow (GARIS SOLID, TIDAK PUTUS-PUTUS) ──
+     Di-inject otomatis ke dalam iframe graph.html (same-origin).
+     Saat node ditekan / garis aktif:
+     - stroke-dasharray: none !important (garis utuh/solid)
+     - Neon cyan-violet-mint glow + partikel pulse cahaya mengalir di sepanjang garis
+  */
+  var IFRAME_ENHANCE_CSS = [
+    "/* Neon Circuit Flow — Solid Active Edges */",
+    "html, body { background-color: #050811 !important; color: #eef6ff !important; }",
+    "::-webkit-scrollbar { width: 8px; height: 8px; }",
+    "::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.28); border-radius: 999px; }",
+
+    "/* ── Highlighted Line Function (List/Code/Sidebar) ── */",
+    ".fn-line-highlight, .highlighted, .highlight, .is-highlighted, .line-highlight, .active-function, [data-highlighted='true'] {",
+    "  position: relative;",
+    "  background: linear-gradient(90deg, rgba(0,240,255,0.24), rgba(123,92,255,0.16)) !important;",
+    "  border-left: 3px solid #00f0ff !important;",
+    "  color: #ffffff !important;",
+    "  box-shadow: 0 0 18px rgba(0,240,255,0.4), inset 0 0 0 1px rgba(0,240,255,0.32) !important;",
+    "  border-radius: 6px;",
+    "  transition: all 0.2s ease !important;",
+    "}",
+
+    "/* ── Highlighted SVG Line / Edge (SOLID, TIDAK PUTUS-PUTUS) ── */",
+    "svg line.highlighted, svg path.highlighted, svg line.active, svg path.active,",
+    "svg line.selected, svg path.selected, svg .edge.highlighted, svg .edge.active,",
+    "svg .link.highlighted, svg .link.active, svg .zs-solid-edge, svg [data-highlighted='true'] {",
+    "  fill: none !important;",
+    "  stroke: url(#zsNeonGrad) !important;",
+    "  stroke-width: 2.8px !important;",
+    "  stroke-linecap: round !important;",
+    "  stroke-linejoin: round !important;",
+    "  stroke-dasharray: none !important;",
+    "  stroke-dashoffset: 0 !important;",
+    "  filter: drop-shadow(0 0 5px rgba(0,240,255,0.92)) drop-shadow(0 0 11px rgba(123,92,255,0.65)) !important;",
+    "  opacity: 1 !important;",
+    "  transition: stroke-width 0.2s ease, opacity 0.2s ease, filter 0.2s ease !important;",
+    "}",
+
+    "/* ── Highlighted Node Function di SVG ── */",
+    "svg .node.highlighted circle, svg .node.active circle, svg .node.selected circle,",
+    "svg circle.highlighted, svg circle.active, svg circle.zs-active-node {",
+    "  stroke: #00f0ff !important;",
+    "  stroke-width: 3px !important;",
+    "  filter: drop-shadow(0 0 10px rgba(0,240,255,0.95)) drop-shadow(0 0 18px rgba(0,255,170,0.55)) !important;",
+    "}",
+
+    "/* ── Energy Pulse Orb yang mengalir di atas garis solid ── */",
+    "svg .zs-pulse-orb {",
+    "  pointer-events: none;",
+    "  filter: url(#zsGlowPulse);",
+    "}",
+
+    "/* ── Latest Update Accent ── */",
+    ".latest-update, [data-status='new'], [data-status='updated'] {",
+    "  border-left: 3px solid #00ffaa !important;",
+    "  background: rgba(0,255,170,0.12) !important;",
+    "  box-shadow: 0 0 16px rgba(0,255,170,0.26) !important;",
+    "}"
+  ].join("\n");
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function ensureSvgNeonDefs(doc, svg) {
+    if (!svg || svg.querySelector("#zsNeonGrad")) return;
+    var defs = svg.querySelector("defs");
+    if (!defs) {
+      defs = doc.createElementNS(SVG_NS, "defs");
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    defs.insertAdjacentHTML("beforeend", [
+      '<linearGradient id="zsNeonGrad" x1="0%" y1="0%" x2="100%" y2="0%">',
+      '  <stop offset="0%" stop-color="#00f0ff"/>',
+      '  <stop offset="50%" stop-color="#7b5cff"/>',
+      '  <stop offset="100%" stop-color="#00ffaa"/>',
+      '</linearGradient>',
+      '<filter id="zsGlowPulse" x="-60%" y="-60%" width="220%" height="220%">',
+      '  <feGaussianBlur stdDeviation="3" result="b"/>',
+      '  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>',
+      '</filter>'
+    ].join(""));
+  }
+
+  /* Menambahkan partikel cahaya (pulse orb) yang mengalir di sepanjang garis solid aktif */
+  function syncPulseOrbs(doc) {
+    var svgs = doc.querySelectorAll("svg");
+    var colors = ["#ffffff", "#00f0ff", "#00ffaa", "#a78bfa"];
+
+    for (var s = 0; s < svgs.length; s++) {
+      var svg = svgs[s];
+      ensureSvgNeonDefs(doc, svg);
+
+      var oldOrbs = svg.querySelectorAll(".zs-pulse-layer");
+      for (var o = 0; o < oldOrbs.length; o++) oldOrbs[o].remove();
+
+      var activeEdges = svg.querySelectorAll(
+        "line.highlighted, path.highlighted, line.active, path.active, line.selected, path.selected, .edge.highlighted, .link.highlighted, .zs-solid-edge"
+      );
+      if (!activeEdges.length) continue;
+
+      var layer = doc.createElementNS(SVG_NS, "g");
+      layer.setAttribute("class", "zs-pulse-layer");
+      layer.setAttribute("pointer-events", "none");
+
+      var maxOrbs = Math.min(activeEdges.length, 32);
+      for (var i = 0; i < maxOrbs; i++) {
+        var edge = activeEdges[i];
+        var d = "";
+        if (edge.tagName.toLowerCase() === "line") {
+          var x1 = edge.getAttribute("x1"), y1 = edge.getAttribute("y1");
+          var x2 = edge.getAttribute("x2"), y2 = edge.getAttribute("y2");
+          if (x1 != null && y1 != null && x2 != null && y2 != null) {
+            d = "M" + x1 + " " + y1 + " L" + x2 + " " + y2;
+          }
+        } else if (edge.tagName.toLowerCase() === "path") {
+          d = edge.getAttribute("d") || "";
+        }
+        if (!d) continue;
+
+        var orb = doc.createElementNS(SVG_NS, "circle");
+        orb.setAttribute("class", "zs-pulse-orb");
+        orb.setAttribute("r", "2.6");
+        orb.setAttribute("fill", colors[i % colors.length]);
+
+        var anim = doc.createElementNS(SVG_NS, "animateMotion");
+        anim.setAttribute("dur", (1.8 + (i % 4) * 0.45) + "s");
+        anim.setAttribute("repeatCount", "indefinite");
+        anim.setAttribute("path", d);
+
+        orb.appendChild(anim);
+        layer.appendChild(orb);
+      }
+
+      svg.appendChild(layer);
+    }
+  }
+
+  function injectIframeStyles() {
+    try {
+      var doc = view.contentDocument || view.contentWindow.document;
+      if (!doc || !doc.head) return;
+
+      var style = doc.getElementById("zs-webview-enhance");
+      if (!style) {
+        style = doc.createElement("style");
+        style.id = "zs-webview-enhance";
+        doc.head.appendChild(style);
+      }
+      style.textContent = IFRAME_ENHANCE_CSS;
+
+      var svgs = doc.querySelectorAll("svg");
+      for (var i = 0; i < svgs.length; i++) ensureSvgNeonDefs(doc, svgs[i]);
+
+      // Pantau klik node di dalam graph.html agar garis aktif selalu solid + neon pulse
+      if (!doc.__zsNeonBound) {
+        doc.__zsNeonBound = true;
+        doc.addEventListener("click", function () {
+          setTimeout(function () { syncPulseOrbs(doc); }, 40);
+        }, true);
+      }
+
+      syncPulseOrbs(doc);
+    } catch (e) {
+      // Abaikan jika cross-origin
+    }
+  }
+
+  function highlightFunctionInIframe(fnName) {
     try {
       var doc = view.contentDocument || view.contentWindow.document;
       if (!doc) return;
+      var prev = doc.querySelectorAll(".fn-line-highlight, .zs-solid-edge, .zs-active-node");
+      for (var i = 0; i < prev.length; i++) {
+        prev[i].classList.remove("fn-line-highlight", "zs-solid-edge", "zs-active-node");
+      }
+
+      if (!fnName) {
+        syncPulseOrbs(doc);
+        return;
+      }
+
+      var query = fnName.replace(/\(\)$/, "").toLowerCase();
+
       var searchInput = doc.querySelector("input[type='search'], input[type='text'], #search");
       if (searchInput) {
-        searchInput.value = fnName ? fnName.replace(/\(\)$/, "") : "";
+        searchInput.value = query;
         searchInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
+
+      var candidates = doc.querySelectorAll("li, tr, code, pre, span, a, g, text");
+      for (var j = 0; j < candidates.length; j++) {
+        var el = candidates[j];
+        if (el.children.length <= 2 && (el.textContent || "").toLowerCase().indexOf(query) !== -1) {
+          el.classList.add("fn-line-highlight");
+        }
+      }
+
+      setTimeout(function () { syncPulseOrbs(doc); }, 60);
     } catch (e) {
       // Abaikan jika cross-origin
     }
@@ -685,7 +881,8 @@
 
   view.addEventListener("load", function () {
     loader.classList.add("hidden");
-    if (activeFnName) syncSearchInIframe(activeFnName);
+    injectIframeStyles();
+    if (activeFnName) highlightFunctionInIframe(activeFnName);
   });
 
   function ago(iso) {
@@ -720,11 +917,11 @@
       for (var i = 0; i < all.length; i++) all[i].classList.remove("is-highlighted");
       if (activeFnName === name) {
         activeFnName = null;
-        syncSearchInIframe(null);
+        highlightFunctionInIframe(null);
       } else {
         activeFnName = name;
         btn.classList.add("is-highlighted");
-        syncSearchInIframe(name);
+        highlightFunctionInIframe(name);
       }
     });
 
