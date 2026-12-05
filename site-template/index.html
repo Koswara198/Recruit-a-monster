@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recruit a Monsters - Code Graph</title>
+<style>
+  :root { --bg:#14151c; --fg:#e8e9f1; --mut:#9a9db3; --ok:#6ee07a; --warn:#ffd23c; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px system-ui, sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:10px 16px; border-bottom:1px solid #2a2c3a; }
+  h1 { font-size:16px; margin:0; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; }
+  .dot.stale { background:var(--warn); }
+  .mut { color:var(--mut); }
+  a { color:#7db4ff; }
+  iframe { flex:1; width:100%; border:0; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recruit a Monsters &middot; Code Graph</h1>
+  <span><span id="dot" class="dot"></span><span id="status">memuat...</span></span>
+  <span class="mut" id="time"></span>
+  <span style="margin-left:auto"><a href="GRAPH_REPORT.md">Report</a> &middot; <a href="graph.json">graph.json</a></span>
+</header>
+<iframe id="view" title="Graph"></iframe>
+<script>
+(function () {
+  var POLL_MS = 30000, current = null;
+  var view = document.getElementById("view");
+  var dot = document.getElementById("dot");
+  var statusEl = document.getElementById("status");
+  var timeEl = document.getElementById("time");
+
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 90) return "baru saja";
+    if (s < 5400) return Math.round(s / 60) + " menit lalu";
+    if (s < 129600) return Math.round(s / 3600) + " jam lalu";
+    return Math.round(s / 86400) + " hari lalu";
+  }
+
+  function check() {
+    fetch("meta.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (m) {
+        timeEl.textContent = "diperbarui " + ago(m.time) + " (" + String(m.commit).slice(0, 7) + ")";
+        dot.className = "dot";
+        statusEl.textContent = "live";
+        if (m.commit !== current) {
+          current = m.commit;
+          view.src = "graph.html?v=" + m.commit; // muat ulang hanya jika ada versi baru
+        }
+      })
+      .catch(function () {
+        dot.className = "dot stale";
+        statusEl.textContent = "tidak bisa memeriksa pembaruan";
+        if (current === null) { current = "fallback"; view.src = "graph.html"; }
+      });
+  }
+
+  check();
+  setInterval(check, POLL_MS);
+})();
+</script>
+</body>
+</html>

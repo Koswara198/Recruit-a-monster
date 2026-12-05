@@ -12,3 +12,5 @@ node_modules/
 *.bak
 .DS_Store
 Thumbs.db
+
+graphify-out/
