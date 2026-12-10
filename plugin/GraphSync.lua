@@ -11,7 +11,7 @@ BUKAN di dalam game. Pakai fine-grained token: hanya repo ini, izin "Contents: R
 local HttpService = game:GetService("HttpService")
 
 local REPO = "Koswara198/Recruit-a-monster"
-local BRANCH = "main"
+local BRANCH = "master"
 local PREFIX = "game/"
 local DEBOUNCE_SECONDS = 20     -- tunggu perubahan berhenti selama ini sebelum auto-sync
 local BATCH_BYTES = 200000      -- ukuran maksimal isi per commit (menghindari body terlalu besar)

@@ -2,9 +2,10 @@ name: Graph Pages
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "game/**"                 # script game berubah -> graph dibangun ulang -> vault dibuat ulang
+      - "src/**"
       - "tools/**"
       - "quartz/**"
       - "site-template/**"
@@ -32,13 +33,19 @@ jobs:
       - name: Install graphify
         run: pip install graphifyy
       - name: Build graph (AST saja, tanpa LLM)
-        working-directory: game
-        run: graphify update .
+        run: |
+          if [ -d game ]; then
+            source_dir=game
+          else
+            source_dir=src
+          fi
+          echo "GRAPH_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
+          (cd "$source_dir" && graphify update .)
       - name: Susun situs (HANYA hasil graph, tanpa source script)
         run: |
-          mkdir site
+          mkdir -p site
           cp site-template/index.html site/
-          cp game/graphify-out/graph.json game/graphify-out/graph.html game/graphify-out/GRAPH_REPORT.md site/
+          cp "$GRAPH_SOURCE_DIR"/graphify-out/graph.json "$GRAPH_SOURCE_DIR"/graphify-out/graph.html "$GRAPH_SOURCE_DIR"/graphify-out/GRAPH_REPORT.md site/
           python site-template/enhance_graph.py site/graph.html
           printf '{"commit":"%s","time":"%s"}' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/meta.json
       - uses: actions/setup-node@v4
@@ -48,7 +55,7 @@ jobs:
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           REPO="${GITHUB_REPOSITORY#*/}"
-          tools/build_vault.sh site/graph.html game/graphify-out/GRAPH_REPORT.md site/vault "${OWNER}.github.io/${REPO}/vault"
+          tools/build_vault.sh site/graph.html "$GRAPH_SOURCE_DIR"/graphify-out/GRAPH_REPORT.md site/vault "${OWNER}.github.io/${REPO}/vault"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

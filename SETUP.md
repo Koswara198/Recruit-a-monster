@@ -4,8 +4,8 @@ Alur: plugin GraphSync mengirim script ke `game/` di repo -> GitHub Action menja
 memuat graph terbaru (cek tiap 30 detik). Yang dipublikasikan ke github.io hanya graph, bukan source script.
 
 ## Langkah (sekali saja)
-1. Salin `.github/workflows/graph-pages.yml`, `site-template/index.html`, dan `.gitignore` ke root repo, lalu commit ke branch `main`.
-   Repo harus sudah punya minimal 1 commit di `main` (mis. README).
+1. Salin `.github/workflows/graph-pages.yml`, `site-template/index.html`, dan `.gitignore` ke root repo, lalu commit ke branch `master`.
+   Repo harus sudah punya minimal 1 commit di `master` (mis. README).
 2. Repo > Settings > Pages > Build and deployment > Source: **GitHub Actions**.
    (Pages untuk repo private butuh plan GitHub berbayar. Di plan Free, repo harus public.)
 3. Buat token: GitHub > Settings > Developer settings > Fine-grained tokens. Pilih HANYA repo ini,
@@ -34,7 +34,7 @@ Token untuk plugin Studio tetap token terpisah yang hanya untuk repo private.
 
 ## Catatan repo yang sudah ada
 Repo sudah punya kerangka Rojo (`src/client|server|shared` + `default.project.json`). Plugin menulis ke folder BARU `game/`
-sehingga tidak menyentuh `src/`. Workflow bernama `graph-pages.yml` agar tidak menimpa workflow lama.
+sehingga tidak menyentuh `src/`. Workflow memakai `game/` jika tersedia, dan fallback ke `src/` untuk publish awal. Plugin dan workflow menggunakan branch `master`.
 Pada `.gitignore` yang sudah ada, TAMBAHKAN baris `graphify-out/` (jangan ditimpa).
 
 ## Efek aliran air pada graph
