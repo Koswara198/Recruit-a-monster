@@ -38,7 +38,10 @@ jobs:
           if [ -d game ]; then
             source_dir=game
           else
-            source_dir=src
+            git fetch --no-tags --depth=2 origin main
+            mkdir -p "$RUNNER_TEMP/graph-source"
+            git archive origin/main^ game | tar -x -C "$RUNNER_TEMP/graph-source"
+            source_dir="$RUNNER_TEMP/graph-source/game"
           fi
           echo "GRAPH_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
           (cd "$source_dir" && graphify update .)
