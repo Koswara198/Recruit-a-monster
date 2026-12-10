@@ -10,6 +10,7 @@ on:
       - "quartz/**"
       - "site-template/**"
       - ".github/workflows/graph-pages.yml"
+      - "SETUP.md"
   workflow_dispatch:
 
 # Push beruntun dari plugin (banyak commit kecil) -> hanya build terakhir yang jalan

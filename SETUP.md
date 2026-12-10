@@ -6,7 +6,7 @@ memuat graph terbaru (cek tiap 30 detik). Yang dipublikasikan ke github.io hanya
 ## Langkah (sekali saja)
 1. Salin `.github/workflows/graph-pages.yml`, `site-template/index.html`, dan `.gitignore` ke root repo, lalu commit ke branch `master`.
    Repo harus sudah punya minimal 1 commit di `master` (mis. README).
-2. Repo > Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+2. Repo > Settings > Pages > Build and deployment > Source: **GitHub Actions**. Pastikan environment `github-pages` mengizinkan branch `master`.
    (Pages untuk repo private butuh plan GitHub berbayar. Di plan Free, repo harus public.)
 3. Buat token: GitHub > Settings > Developer settings > Fine-grained tokens. Pilih HANYA repo ini,
    izin Repository permissions > **Contents: Read and write**.
