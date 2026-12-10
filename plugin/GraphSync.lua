@@ -126,9 +126,15 @@ end
 ---------------------------------------------------------------------
 local lastHashes: { [string]: string } = {}
 do
-	local saved = plugin:GetSetting("GraphSync_Hashes")
-	if type(saved) == "table" then
-		lastHashes = saved
+	local savedBranch = plugin:GetSetting("GraphSync_HashBranch")
+	if savedBranch == BRANCH then
+		local saved = plugin:GetSetting("GraphSync_Hashes")
+		if type(saved) == "table" then
+			lastHashes = saved
+		end
+	else
+		plugin:SetSetting("GraphSync_Hashes", {})
+		plugin:SetSetting("GraphSync_HashBranch", BRANCH)
 	end
 end
 
@@ -204,6 +210,7 @@ local function sync(reason: string)
 
 		lastHashes = hashes
 		plugin:SetSetting("GraphSync_Hashes", lastHashes)
+		plugin:SetSetting("GraphSync_HashBranch", BRANCH)
 		setStatus(("Terkirim %s: %d diubah, %d dihapus."):format(os.date("%H:%M:%S"), #changed, #deleted), false)
 	end)
 
