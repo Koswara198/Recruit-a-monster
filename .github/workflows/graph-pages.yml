@@ -1,0 +1,65 @@
+name: Graph Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game/**"                 # script game berubah -> graph dibangun ulang -> vault dibuat ulang
+      - "tools/**"
+      - "quartz/**"
+      - "site-template/**"
+      - ".github/workflows/graph-pages.yml"
+  workflow_dispatch:
+
+# Push beruntun dari plugin (banyak commit kecil) -> hanya build terakhir yang jalan
+concurrency:
+  group: graph
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install graphify
+        run: pip install graphifyy
+      - name: Build graph (AST saja, tanpa LLM)
+        working-directory: game
+        run: graphify update .
+      - name: Susun situs (HANYA hasil graph, tanpa source script)
+        run: |
+          mkdir site
+          cp site-template/index.html site/
+          cp game/graphify-out/graph.json game/graphify-out/graph.html game/graphify-out/GRAPH_REPORT.md site/
+          python site-template/enhance_graph.py site/graph.html
+          printf '{"commit":"%s","time":"%s"}' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/meta.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bangun situs vault (graph_to_obsidian.py + Quartz) di /vault
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          tools/build_vault.sh site/graph.html game/graphify-out/GRAPH_REPORT.md site/vault "${OWNER}.github.io/${REPO}/vault"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

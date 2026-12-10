@@ -1,0 +1,112 @@
+[33mcommit 2441b404211bfdc237fcaf0e8ca434509f07eecd[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 20:26:01 2026 +0700
+
+    asw
+
+[33mcommit b58b57c3171f7bb648d0549d42dbfeb807192436[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 20:14:43 2026 +0700
+
+    cleans commit
+
+[33mcommit d1b2143e4d7cc5e54c20dd951e1430fbc9bdbf1e[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:58:39 2026 +0700
+
+    cleans commit
+
+[33mcommit 586a538f90af76cc7f62bee2b363354e7f7e43d5[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:54:50 2026 +0700
+
+    cleans commit
+
+[33mcommit 09056c5a3b215b62df75f501130a4566c8ac9fb1[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:47:16 2026 +0700
+
+    cleans commit
+
+[33mcommit 2fe4df8c7665ccffa3bd9d4f82dae56d034bbc93[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:41:19 2026 +0700
+
+    cleans commit
+
+[33mcommit 83be6d9854faf9724b1274d9ed1414b6e642b354[m
+Merge: 2d17286 5f504c7
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:32:38 2026 +0700
+
+    cleans commit
+
+[33mcommit 2d172861e9c36ad1841b74ff776b42b8151dab78[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 19:31:37 2026 +0700
+
+    clean commit
+
+[33mcommit 5f504c76f65ab1049909c597ea1ce581a1041d67[m
+Author: Adi Tata Koswara <110011884+Koswara198@users.noreply.github.com>
+Date:   Sat Dec 5 17:11:24 2026 +0700
+
+    Studio sync: 45 diubah, 0 dihapus (manual)
+
+[33mcommit cb4eddf4adf619cb0b352370ef8dab3080dceca7[m
+Author: Adi Tata Koswara <110011884+Koswara198@users.noreply.github.com>
+Date:   Sat Dec 5 17:11:22 2026 +0700
+
+    Studio sync: 45 diubah, 0 dihapus (manual)
+
+[33mcommit 895d9b5d16b682727b8a9fa3742b068fb7a39b93[m
+Author: Adi Tata Koswara <110011884+Koswara198@users.noreply.github.com>
+Date:   Sat Dec 5 17:11:20 2026 +0700
+
+    Studio sync: 45 diubah, 0 dihapus (manual)
+
+[33mcommit 4901a427e0b10d6b6015f956f8e29edb9f586ac4[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 17:01:51 2026 +0700
+
+    clean commit
+
+[33mcommit ebd1ab419b6216752eda0ab1bc154585ec67d17c[m
+Merge: cf499db 38846d4
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 16:58:39 2026 +0700
+
+    1 commit
+
+[33mcommit cf499dbd8267bef3c03219ddc7de21945c311664[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Sat Dec 5 16:54:40 2026 +0700
+
+    1 commit
+
+[33mcommit 38846d45057595f81b8e149d620acc64d9183f9c[m
+Author: Adi Tata Koswara <110011884+Koswara198@users.noreply.github.com>
+Date:   Sat Dec 5 16:36:12 2026 +0700
+
+    Add GitHub Actions workflow for static site deployment
+    
+    This workflow automates the deployment of static content to GitHub Pages upon pushes to the main branch or manually via the Actions tab.
+
+[33mcommit 4b6a9ec2ec9639b4ac7eefa811349ed064c25a42[m
+Merge: c046a66 495b176
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Fri Dec 4 14:07:28 2026 +0700
+
+    Merge GitHub initial commit
+
+[33mcommit c046a6681e475f19280afb522d2190aee8ed1d14[m
+Author: Adi Tata Koswara <aditatakoswara85@gmail.com>
+Date:   Fri Dec 4 14:06:52 2026 +0700
+
+    Initial commit
+
+[33mcommit 495b176e10663ac879a0708656b65d2783bb6c06[m
+Author: Adi Tata Koswara <110011884+Koswara198@users.noreply.github.com>
+Date:   Fri Dec 4 12:42:27 2026 +0700
+
+    Initial commit

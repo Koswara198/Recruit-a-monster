@@ -1,0 +1,48 @@
+# VARIAN untuk repo PRIVATE di plan Free (Pages tidak tersedia di repo private).
+# Pakai file ini MENGGANTIKAN .github/workflows/graph-pages.yml.
+# Source tetap di repo private; yang dikirim ke repo PUBLIK terpisah hanya hasil graph.
+name: Graph Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["game/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: graph
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_REPO: Koswara198/Recruit-a-monster-graph   # ganti jika nama repo publikmu berbeda
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install graphifyy
+      - name: Build graph (AST saja, tanpa LLM)
+        working-directory: game
+        run: graphify update .
+      - name: Susun situs (HANYA hasil graph)
+        run: |
+          mkdir site
+          cp site-template/index.html site/
+          cp game/graphify-out/graph.json game/graphify-out/graph.html game/graphify-out/GRAPH_REPORT.md site/
+          python site-template/enhance_graph.py site/graph.html
+          printf '{"commit":"%s","time":"%s"}' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/meta.json
+      - name: Kirim ke repo publik (branch gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.PAGES_TOKEN }}
+          external_repository: ${{ env.PUBLIC_REPO }}
+          publish_branch: gh-pages
+          publish_dir: site
+          force_orphan: true

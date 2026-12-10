@@ -1,0 +1,8 @@
+# Konfigurasi Quartz v5 untuk situs vault. __BASE_URL__ diisi otomatis oleh tools/build_vault.sh
+# (format: <user>.github.io/<repo>/vault, tanpa https://). Pengaturan lain mengikuti default Quartz.
+extends: default
+configuration:
+  pageTitle: Recruit a Monster - Peta Kode
+  locale: id-ID
+  baseUrl: __BASE_URL__
+  analytics: null
