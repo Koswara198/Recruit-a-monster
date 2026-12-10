@@ -55,7 +55,7 @@ jobs:
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           REPO="${GITHUB_REPOSITORY#*/}"
-          tools/build_vault.sh site/graph.html "$GRAPH_SOURCE_DIR"/graphify-out/GRAPH_REPORT.md site/vault "${OWNER}.github.io/${REPO}/vault"
+          bash tools/build_vault.sh site/graph.html "$GRAPH_SOURCE_DIR"/graphify-out/GRAPH_REPORT.md site/vault "${OWNER}.github.io/${REPO}/vault"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
