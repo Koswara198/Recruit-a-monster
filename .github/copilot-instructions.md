@@ -1,0 +1,1 @@
+Read the repository's [AI_CONTEXT.md](../AI_CONTEXT.md) before changing code. Use it as a map, then verify behavior in the current source files. In particular, distinguish the Rojo `src/` tree from the GraphSync and graph-build `game/` tree, preserve server/client RemoteEvent contracts, and treat graph reports as potentially stale snapshots.
