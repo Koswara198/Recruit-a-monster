@@ -30,7 +30,11 @@ JS = """
 (function () {
   try {
     network.setOptions({
-      edges: { smooth: false, arrows: { to: { enabled: true, scaleFactor: 0.45 } } }
+      edges: {
+        smooth: false,
+        arrows: { to: { enabled: true, scaleFactor: 0.45 } },
+        color: { color: '#526d78', highlight: '#55cfe0', hover: '#55cfe0' }
+      }
     });
   } catch (e) {}
 
@@ -83,27 +87,13 @@ JS = """
     const allEdges = edgesDS.get();
 
     ctx.save();
-    ctx.lineCap = 'round';
     allEdges.forEach((e, idx) => {
       if (!e || !pos[e.from] || !pos[e.to]) return;
       const a = pos[e.from], b = pos[e.to];
-      const endX = a.x + (b.x - a.x) * 0.92;
-      const endY = a.y + (b.y - a.y) * 0.92;
-      const line = ctx.createLinearGradient(a.x, a.y, endX, endY);
-      line.addColorStop(0, rgba(OUT, 0.9));
-      line.addColorStop(1, rgba(IN, 0.9));
-      ctx.setLineDash([]);
-      ctx.shadowColor = rgba(OUT, 0.5);
-      ctx.shadowBlur = 5 / k;
-      ctx.strokeStyle = line;
-      ctx.lineWidth = 2.2 / k;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(endX, endY); ctx.stroke();
       if (!reduced) {
-        ctx.setLineDash([]);
         const f = ((t * 0.34) + (idx % 11) / 11) % 1;
         const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
-        const r = 3.8 / k;
-        ctx.shadowBlur = 0;
+        const r = 3.2 / k;
         ctx.fillStyle = rgba(f < 0.5 ? OUT : IN, 0.95);
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
@@ -115,7 +105,7 @@ JS = """
   if (!reduced) {
     let last = 0;
     (function tick(ts) {
-      if (ts - last > 33) { last = ts; network.redraw(); }
+      if (ts - last > 80) { last = ts; network.redraw(); }
       requestAnimationFrame(tick);
     })(0);
   }
