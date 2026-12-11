@@ -14,113 +14,108 @@ CSS = """
   backdrop-filter: blur(6px); font-size: 12px; color: var(--text-2); pointer-events: none; }
 #flow-legend b { display: block; margin-bottom: 6px; color: var(--text); font-weight: 600; }
 #flow-legend .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-#flow-legend .line { width: 46px; height: 4px; border-radius: 4px; background-size: 18px 100%;
-  animation: flowmove 0.9s linear infinite; }
-#flow-legend .out { background-image: repeating-linear-gradient(90deg, #35d4ff 0 9px, rgba(53,212,255,.15) 9px 18px);
-  box-shadow: 0 0 8px rgba(53,212,255,.55); }
-#flow-legend .in  { background-image: repeating-linear-gradient(90deg, #4dffb0 0 9px, rgba(77,255,176,.15) 9px 18px);
-  box-shadow: 0 0 8px rgba(77,255,176,.55); animation-direction: reverse; }
-@keyframes flowmove { from { background-position: 0 0; } to { background-position: 18px 0; } }
-@media (prefers-reduced-motion: reduce) { #flow-legend .line { animation: none; } }
+#flow-legend .line { width: 46px; height: 4px; border-radius: 4px;
+  background: linear-gradient(90deg, #35d4ff, #4dffb0); box-shadow: 0 0 8px rgba(53,212,255,.45); }
 </style>
 """
 
 HTML = """
 <div id="flow-legend"><b>Alur panggilan</b>
-  <div class="row"><span class="line out"></span>memanggil (keluar)</div>
-  <div class="row"><span class="line in"></span>dipanggil oleh (masuk)</div>
-  <div class="row" style="opacity:.8">Klik atau arahkan ke sebuah node</div>
+  <div class="row"><span class="line"></span>pemanggil &rarr; dipanggil</div>
 </div>
 """
 
 JS = """
 /* ==== flow-enhance ==== */
 (function () {
-  try { network.setOptions({ edges: { smooth: false } }); } catch (e) {}  // garis lurus: aliran pas menempel di garis
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let hovered = null;
-  network.on('hoverNode', p => { hovered = p.node; });
-  network.on('blurNode', () => { hovered = null; });
+  try {
+    network.setOptions({
+      edges: { smooth: false, arrows: { to: { enabled: true, scaleFactor: 0.45 } } }
+    });
+  } catch (e) {}
 
-  function active() {
-    const sel = network.getSelectedNodes();
-    return sel.length ? sel[0] : hovered;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const positionKey = 'graphify-node-positions:' + location.pathname;
+  function savePositions() {
+    try { localStorage.setItem(positionKey, JSON.stringify(network.getPositions())); } catch (e) {}
   }
+
+  let restored = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(positionKey) || 'null');
+    const current = network.getPositions();
+    if (saved && typeof saved === 'object') {
+      Object.keys(saved).forEach(id => {
+        const p = saved[id];
+        if (current[id] && p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+          network.moveNode(id, p.x, p.y);
+          restored = true;
+        }
+      });
+    }
+  } catch (e) {}
+
+  if (restored) {
+    network.setOptions({ physics: { enabled: false } });
+  } else {
+    let layoutFrozen = false;
+    function freezeLayout() {
+      if (layoutFrozen) return;
+      layoutFrozen = true;
+      network.setOptions({ physics: { enabled: false } });
+      savePositions();
+    }
+    network.on('stabilizationIterationsDone', freezeLayout);
+    setTimeout(freezeLayout, 8000);
+  }
+
+  network.on('dragEnd', p => {
+    if (p.nodes && p.nodes.length) savePositions();
+  });
+
   const OUT = [53, 212, 255], IN = [77, 255, 176];
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
 
   network.on('afterDrawing', ctx => {
-    const id = active();
-    if (id === null || id === undefined) return;
     const t = performance.now() / 1000;
     const k = network.getScale() || 1;
-    const edgeIds = network.getConnectedEdges(id);
-    if (!edgeIds.length) return;
-    const ends = new Set();
-    edgeIds.forEach(eid => { const e = edgesDS.get(eid); if (e) { ends.add(e.from); ends.add(e.to); } });
-    const pos = network.getPositions(Array.from(ends));
+    const pos = network.getPositions();
+    const allEdges = edgesDS.get();
 
     ctx.save();
     ctx.lineCap = 'round';
-    edgeIds.forEach((eid, idx) => {
-      const e = edgesDS.get(eid);
+    allEdges.forEach((e, idx) => {
       if (!e || !pos[e.from] || !pos[e.to]) return;
       const a = pos[e.from], b = pos[e.to];
-      const outgoing = e.from === id;
-      const col = outgoing ? OUT : IN;
-      // 1) cahaya lembut di sepanjang garis
+      const endX = a.x + (b.x - a.x) * 0.92;
+      const endY = a.y + (b.y - a.y) * 0.92;
+      const line = ctx.createLinearGradient(a.x, a.y, endX, endY);
+      line.addColorStop(0, rgba(OUT, 0.9));
+      line.addColorStop(1, rgba(IN, 0.9));
       ctx.setLineDash([]);
-      ctx.shadowColor = rgba(col, 0.9);
-      ctx.shadowBlur = 14;
-      ctx.strokeStyle = rgba(col, 0.22);
-      ctx.lineWidth = 7 / k;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      // 2) garis putus-putus yang mengalir dari sumber ke tujuan
-      ctx.shadowBlur = 8;
-      ctx.strokeStyle = rgba(col, 0.95);
-      ctx.lineWidth = 2.6 / k;
-      ctx.setLineDash([10 / k, 12 / k]);
-      ctx.lineDashOffset = reduced ? 0 : -(t * 46) / k;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      // 3) tetesan air yang meluncur sepanjang garis
+      ctx.shadowColor = rgba(OUT, 0.5);
+      ctx.shadowBlur = 5 / k;
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 2.2 / k;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(endX, endY); ctx.stroke();
       if (!reduced) {
         ctx.setLineDash([]);
-        const drops = 2;
-        for (let i = 0; i < drops; i++) {
-          const f = ((t * 0.32) + i / drops + (idx % 7) * 0.13) % 1;
-          const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
-          const r = 4.2 / k;
-          const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
-          g.addColorStop(0, 'rgba(255,255,255,0.95)');
-          g.addColorStop(0.35, rgba(col, 0.85));
-          g.addColorStop(1, rgba(col, 0));
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, Math.PI * 2); ctx.fill();
-        }
+        const f = ((t * 0.34) + (idx % 11) / 11) % 1;
+        const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+        const r = 3.8 / k;
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = rgba(f < 0.5 ? OUT : IN, 0.95);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
     });
-    // 4) riak di sekitar node terpilih
-    if (!reduced) {
-      const c = network.getPositions([id])[id];
-      if (c) {
-        ctx.setLineDash([]); ctx.shadowBlur = 0;
-        for (let i = 0; i < 2; i++) {
-          const ph = ((t * 0.7) + i * 0.5) % 1;
-          ctx.strokeStyle = rgba(OUT, 0.5 * (1 - ph));
-          ctx.lineWidth = 2 / k;
-          ctx.beginPath(); ctx.arc(c.x, c.y, (14 + ph * 34) / k, 0, Math.PI * 2); ctx.stroke();
-        }
-      }
-    }
     ctx.restore();
   });
 
-  // gerakkan animasi (maks ~45 fps) hanya saat ada node aktif
+  // Redraw continuously so every call edge flows without a node selection.
   if (!reduced) {
     let last = 0;
     (function tick(ts) {
-      if (ts - last > 22 && active() !== null && active() !== undefined) { last = ts; network.redraw(); }
+      if (ts - last > 33) { last = ts; network.redraw(); }
       requestAnimationFrame(tick);
     })(0);
   }

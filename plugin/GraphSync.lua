@@ -177,6 +177,30 @@ local function sync(reason: string)
 		local ref = gh("GET", ("/repos/%s/git/ref/heads/%s"):format(REPO, BRANCH))
 		local parent = ref.object.sha
 		local baseTree = gh("GET", ("/repos/%s/git/commits/%s"):format(REPO, parent)).tree.sha
+		if #deleted > 0 then
+			local remoteTree = gh("GET", ("/repos/%s/git/trees/%s?recursive=1"):format(REPO, baseTree))
+			if remoteTree.truncated then
+				error("Tree GitHub terlalu besar untuk memeriksa file yang dihapus.", 0)
+			end
+			local remotePaths = {}
+			for _, entry in remoteTree.tree do
+				remotePaths[entry.path] = true
+			end
+			local existingDeleted = {}
+			for _, path in deleted do
+				if remotePaths[path] then
+					table.insert(existingDeleted, path)
+				end
+			end
+			deleted = existingDeleted
+		end
+		if #changed == 0 and #deleted == 0 then
+			lastHashes = hashes
+			plugin:SetSetting("GraphSync_Hashes", lastHashes)
+			plugin:SetSetting("GraphSync_HashBranch", BRANCH)
+			setStatus("Tidak ada perubahan.", false)
+			return
+		end
 
 		-- bagi menjadi beberapa commit jika terlalu besar
 		local batches, cur, size = {}, {}, 0
