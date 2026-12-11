@@ -1,6 +1,8 @@
 ---------------------------------------------------------------------
 -- MutationConfig
--- Trait mutasi monster hasil rekrut: Gold < Diamond < Rainbow. Terpisah dari ukuran (SizeConfig).
+-- Trait mutasi monster hasil rekrut (10 jenis, dari paling umum ke paling langka):
+-- Gold < Rot < Magma < Electric < Diamond < Riot < Shadow < Rainbow < Jackpot < Cosmic.
+-- Terpisah dari ukuran (SizeConfig).
 -- Mutasi BISA MENUMPUK: tiap mutasi diundi sendiri-sendiri (lihat RecruitService), sehingga satu monster
 -- bisa punya Gold + Diamond + Rainbow sekaligus. Pengali tiap mutasi yang didapat saling dikali.
 --  * Chance      : peluang absolut tiap mutasi (diundi independen)
@@ -17,7 +19,7 @@
 local MutationConfig = {}
 
 -- Urut dari paling umum ke paling langka
-MutationConfig.Order = { "Gold", "Diamond", "Rainbow" }
+MutationConfig.Order = { "Gold", "Rot", "Magma", "Electric", "Diamond", "Riot", "Shadow", "Rainbow", "Jackpot", "Cosmic" }
 
 MutationConfig.Mutations = {
 	Gold = {
@@ -35,6 +37,43 @@ MutationConfig.Mutations = {
 		Color = Color3.fromRGB(255, 120, 220), Rainbow = true,
 		Tint = Color3.fromRGB(255, 120, 220), TintAmount = 0.8, Material = Enum.Material.Neon, Reflectance = 0,
 	},
+
+	-- Mutasi tambahan
+	Rot = { -- busuk: umum, bonus kecil
+		Label = "Rot", Chance = 0.04, StatMult = 1.35, GoldMult = 1.4, DiamondMult = 1.0, DiamondAdd = 0,
+		Color = Color3.fromRGB(125, 170, 55),
+		Tint = Color3.fromRGB(110, 150, 50), TintAmount = 0.75, Material = Enum.Material.Slate, Reflectance = 0,
+	},
+	Magma = { -- lava: stat lebih tinggi dari Gold
+		Label = "Magma", Chance = 0.03, StatMult = 1.5, GoldMult = 1.7, DiamondMult = 1.2, DiamondAdd = 0,
+		Color = Color3.fromRGB(255, 100, 30),
+		Tint = Color3.fromRGB(255, 90, 25), TintAmount = 0.75, Material = Enum.Material.CrackedLava, Reflectance = 0,
+	},
+	Electric = { -- listrik: stat dan diamond seimbang
+		Label = "Electric", Chance = 0.02, StatMult = 1.6, GoldMult = 1.3, DiamondMult = 1.5, DiamondAdd = 0.1,
+		Color = Color3.fromRGB(255, 240, 70),
+		Tint = Color3.fromRGB(255, 235, 60), TintAmount = 0.7, Material = Enum.Material.Neon, Reflectance = 0,
+	},
+	Riot = { -- kerusuhan: fokus stat dan gold
+		Label = "Riot", Chance = 0.012, StatMult = 1.9, GoldMult = 1.6, DiamondMult = 1.5, DiamondAdd = 0.1,
+		Color = Color3.fromRGB(235, 45, 60),
+		Tint = Color3.fromRGB(225, 40, 55), TintAmount = 0.75, Material = Enum.Material.CorrodedMetal, Reflectance = 0.1,
+	},
+	Shadow = { -- bayangan: stat tinggi
+		Label = "Shadow", Chance = 0.008, StatMult = 2.1, GoldMult = 2.0, DiamondMult = 1.8, DiamondAdd = 0.3,
+		Color = Color3.fromRGB(150, 90, 230),
+		Tint = Color3.fromRGB(55, 20, 90), TintAmount = 0.85, Material = Enum.Material.SmoothPlastic, Reflectance = 0.1,
+	},
+	Jackpot = { -- jackpot: fokus ekonomi (gold dan diamond), stat biasa
+		Label = "Jackpot", Chance = 0.002, StatMult = 1.5, GoldMult = 5.0, DiamondMult = 4.0, DiamondAdd = 0.6,
+		Color = Color3.fromRGB(70, 235, 110),
+		Tint = Color3.fromRGB(90, 235, 110), TintAmount = 0.75, Material = Enum.Material.Foil, Reflectance = 0.4,
+	},
+	Cosmic = { -- kosmik: mutasi tertinggi
+		Label = "Cosmic", Chance = 0.001, StatMult = 3.5, GoldMult = 4.0, DiamondMult = 4.0, DiamondAdd = 0.8,
+		Color = Color3.fromRGB(130, 90, 255),
+		Tint = Color3.fromRGB(100, 70, 235), TintAmount = 0.85, Material = Enum.Material.Neon, Reflectance = 0,
+	},
 }
 
 MutationConfig.AnnounceFrom = "Diamond" -- mutasi ini ke atas (atau 2+ mutasi sekaligus) diumumkan ke semua pemain
@@ -43,7 +82,7 @@ MutationConfig.SaveFrom = "Gold"        -- (semua mutasi langsung disimpan ke Da
 -- Kembalikan ke false sebelum rilis!
 MutationConfig.DebugForce = false
 
--- Peringkat: Gold = 1 ... Rainbow = 3
+-- Peringkat: Gold = 1 ... Cosmic = 10
 MutationConfig.Rank = {}
 local lowerLookup = {}
 for i, name in MutationConfig.Order do
@@ -58,7 +97,7 @@ local combos = {} -- cache: teks kunci -> data gabungan (false = tidak valid)
 --   Key (kanonis), Names (rendah->tinggi), Count, Label ("Gold + Rainbow"), Text ("GOLD + RAINBOW"),
 --   Chance (hasil kali), StatMult/GoldMult/DiamondMult (hasil kali), DiamondAdd (jumlah),
 --   Color (warna mutasi terlangka), Rainbow (ada Rainbow?), Rank (peringkat terlangka),
---   SortRank (Count*10 + Rank), Styles (data tiap mutasi, TERLANGKA dulu)
+--   SortRank (Count*100 + Rank), Styles (data tiap mutasi, TERLANGKA dulu)
 function MutationConfig.Get(key: any)
 	if type(key) ~= "string" then
 		return nil
@@ -113,7 +152,7 @@ function MutationConfig.Get(key: any)
 	data.Text = data.Label:upper()
 	data.Color = MutationConfig.Mutations[data.TopName].Color
 	data.Rank = MutationConfig.Rank[data.TopName]
-	data.SortRank = count * 10 + data.Rank
+	data.SortRank = count * 100 + data.Rank
 	combos[key] = data
 	return data
 end
