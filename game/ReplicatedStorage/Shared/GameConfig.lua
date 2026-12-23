@@ -5,8 +5,8 @@ local GameConfig = {
 
 	Plot = {
 		RingRadius = 220,          -- jarak plot dari pusat dunia
-		BaseSize = 60,             -- ukuran plot level 1 (studs)
-		SizePerLevel = 15,         -- tambahan ukuran per level
+		AbsoluteSize = 100,        -- ukuran plot TETAP untuk semua level (studs); upgrade hanya
+		                           -- menambah slot monster yang ditampilkan (SlotsPerLevel)
 		MaxLevel = 5,
 		UpgradeCosts = { 500, 1500, 4000, 10000 }, -- biaya naik dari Lv1->2, 2->3, dst
 	},
@@ -31,6 +31,7 @@ local GameConfig = {
 	Defaults = {
 		Gold = 1000,
 		Diamonds = 0,
+		Rebirths = 0,    -- jumlah Rebirth (bonus permanen)
 		PlotLevel = 1,
 		Monsters = {},
 		Army = {},      -- BARU: daftar Uid monster yang dipasang jadi pasukan
@@ -72,7 +73,16 @@ local GameConfig = {
 		TickInterval = 0.2,      -- AI tiap pasukan berpikir tiap 0.2 detik
 		MaxGroupsPerFrame = 2,   -- maksimal pasukan pemain yang diproses per frame
 		RetargetInterval = 1,
-		UnitRespawn = 15,        -- detik sampai unit yang gugur kembali
+		UnitRespawn = 15,        -- detik sampai unit yang gugur kembali (cadangan bila rarity tidak ada di tabel)
+		-- Respawn unit menurut rarity (detik). Makin langka makin lama, supaya kematian punya harga.
+		UnitRespawnByRarity = {
+			Common = 20, Uncommon = 25, Rare = 35, Epic = 50,
+			Legendary = 80, Secret = 120, Abyss = 180, AEON = 240,
+		},
+		UnitRespawnCap = 60, -- batas atas respawn (detik), berlaku untuk semua rarity
+		-- Keringanan pemain baru: selama plot masih level <= angka ini, respawn dikali pengali.
+		NewPlayerMaxPlotLevel = 1,
+		NewPlayerRespawnMult = 0.5,
 		ActionCooldown = 0.1,    -- anti-spam remote
 		TeleportDistance = 120,  -- unit tertinggal terlalu jauh akan dipindah ke pemain
 		CatchUpDistance = 18,    -- lebih jauh dari ini, unit berlari lebih cepat
@@ -140,7 +150,7 @@ local GameConfig = {
 }
 
 function GameConfig.GetPlotSize(level: number): number
-	return GameConfig.Plot.BaseSize + GameConfig.Plot.SizePerLevel * (level - 1)
+	return GameConfig.Plot.AbsoluteSize -- ukuran absolut: sama untuk semua level plot
 end
 
 return GameConfig

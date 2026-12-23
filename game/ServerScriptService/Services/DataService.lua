@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local MonsterConfig = require(ReplicatedStorage.Shared.MonsterConfig)
 
 local DataService = {}
 
@@ -31,6 +32,31 @@ local function reconcile(data, template)
 		end
 	end
 end
+
+-- Ganti id monster lama (MonsterConfig.IdAliases) di data tersimpan ke id barunya.
+-- Id yang tidak dikenal sama sekali tidak dihapus (data pemain aman), hanya diberi peringatan.
+local function migrateIds(data, who)
+	local renamed, unknown = 0, {}
+	for _, m in data.Monsters do
+		if type(m) == "table" and type(m.Id) == "string" then
+			local alias = MonsterConfig.IdAliases and MonsterConfig.IdAliases[m.Id]
+			if alias and MonsterConfig.Monsters[alias] then
+				m.Id = alias
+				renamed += 1
+			elseif not MonsterConfig.Monsters[m.Id] then
+				unknown[m.Id] = true
+			end
+		end
+	end
+	if renamed > 0 then
+		print(("[DataService] %s: %d monster dimigrasi ke id baru."):format(who, renamed))
+	end
+	for id in unknown do
+		warn(("[DataService] %s punya monster dengan id tidak dikenal '%s' (tambahkan ke MonsterConfig.IdAliases)."):format(who, id))
+	end
+	return renamed
+end
+DataService.MigrateIds = migrateIds
 
 local function keyFor(player)
 	return "Player_" .. player.UserId
@@ -64,6 +90,7 @@ function DataService.Load(player: Player): boolean
 
 	data = data or {}
 	reconcile(data, GameConfig.Defaults)
+	migrateIds(data, player.Name)
 	sessions[player] = { Data = data, CanSave = canSave }
 	DataService.Sync(player)
 	return true
@@ -82,6 +109,7 @@ function DataService.Sync(player: Player)
 	end
 	player:SetAttribute("Gold", math.floor(data.Gold))
 	player:SetAttribute("Diamonds", math.floor(data.Diamonds or 0))
+	player:SetAttribute("Rebirths", data.Rebirths or 0)
 	player:SetAttribute("PlotLevel", data.PlotLevel)
 end
 

@@ -12,6 +12,7 @@ local MutationConfig = require(ReplicatedStorage.Shared.MutationConfig)
 local PetStats = require(ReplicatedStorage.Shared.PetStats)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
+local ItemService = require(script.Parent.ItemService)
 local MonsterService = require(script.Parent.MonsterService)
 local MonsterFactory = require(script.Parent.MonsterFactory)
 local CombatService = require(script.Parent.CombatService)
@@ -139,7 +140,8 @@ function ArmyService.GetUnitStats(player: Player, monsterId: string, sizeName: s
 	local data = DataService.Get(player)
 	local skills = data and data.Skills
 	stats.HP = math.floor(stats.HP * (1 + SkillConfig.GetBonus(skills, "ArmyHP")) + 0.5)
-	stats.Damage = math.floor(stats.Damage * (1 + SkillConfig.GetBonus(skills, "ArmyDamage")) + 0.5)
+	stats.Damage = math.floor(stats.Damage * (1 + SkillConfig.GetBonus(skills, "ArmyDamage"))
+		* ItemService.GetArmyDamageMult(player) + 0.5) -- Pure Sword +40%
 
 	local mutMult = MutationConfig.StatMult(mutationName) -- mutasi juga mengalikan HP, Damage, Defense
 	if mutMult ~= 1 then
@@ -370,8 +372,16 @@ onUnitDied = function(group, unit)
 	if not group.Active then
 		return
 	end
-	notifyRemote:FireClient(owner, ("%s gugur! Kembali dalam %d detik."):format(unit.Model.Name, CFG.UnitRespawn), true)
-	task.delay(CFG.UnitRespawn, function()
+	-- Respawn menurut rarity; pemain baru (plot masih level awal) mendapat keringanan
+	local mcfg = MonsterConfig.Monsters[unit.MonsterId]
+	local respawn = (CFG.UnitRespawnByRarity and mcfg and CFG.UnitRespawnByRarity[mcfg.Rarity]) or CFG.UnitRespawn
+	respawn = math.min(respawn, CFG.UnitRespawnCap or math.huge)
+	local pdata = DataService.Get(owner)
+	if pdata and (pdata.PlotLevel or 1) <= (CFG.NewPlayerMaxPlotLevel or 0) then
+		respawn = math.max(5, math.floor(respawn * (CFG.NewPlayerRespawnMult or 1) + 0.5))
+	end
+	notifyRemote:FireClient(owner, ("%s gugur! Kembali dalam %d detik."):format(unit.Model.Name, respawn), true)
+	task.delay(respawn, function()
 		if not group.Active or groups[owner] ~= group then
 			return
 		end

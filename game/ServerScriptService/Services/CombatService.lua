@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local SkillConfig = require(ReplicatedStorage.Shared.SkillConfig)
 local DataService = require(script.Parent.DataService)
+local ItemService = require(script.Parent.ItemService)
 local MonsterService = require(script.Parent.MonsterService)
 local MonsterAI = require(script.Parent.MonsterAI)
 local MonsterAnimator = require(script.Parent.MonsterAnimator)
@@ -30,9 +31,11 @@ function CombatService.GetPlayerStats(player: Player)
 	local base = CFG.PlayerBase
 	local data = DataService.Get(player)
 	local skills = data and data.Skills
+	local statMult = ItemService.GetPlayerStatMult(player) -- Infinity Bracelet x2
 	return {
-		HP = math.floor(base.HP * (1 + SkillConfig.GetBonus(skills, "CombatHP")) + 0.5),
-		Damage = math.floor(base.Damage * (1 + SkillConfig.GetBonus(skills, "CombatDamage")) + 0.5),
+		HP = math.floor(base.HP * (1 + SkillConfig.GetBonus(skills, "CombatHP")) * statMult
+			+ ItemService.GetLifebloodBonus(player) + 0.5), -- Lifeblood: +HP monster terbaik
+		Damage = math.floor(base.Damage * (1 + SkillConfig.GetBonus(skills, "CombatDamage")) * statMult + 0.5),
 		Defense = base.Defense + SkillConfig.GetBonus(skills, "CombatDefense"),
 		AttackCooldown = base.AttackCooldown,
 		AttackRange = base.AttackRange,
@@ -337,6 +340,30 @@ end
 ---------------------------------------------------------------------
 -- Init
 ---------------------------------------------------------------------
+-- Buff item (Lifeblood / Infinity Bracelet) mengubah HP pemain saat aktif/kedaluwarsa:
+-- cek ringan tiap 2 detik dan segarkan MaxHealth jika berubah.
+local function watchItemBuffs()
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, player in Players:GetPlayers() do
+				local char = player.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 then
+					local newMax = CombatService.GetPlayerStats(player).HP
+					if hum.MaxHealth ~= newMax then
+						local diff = newMax - hum.MaxHealth
+						hum.MaxHealth = newMax
+						if diff > 0 then
+							hum.Health = math.min(hum.Health + diff, newMax)
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 function CombatService.Init()
 	print("[Combat] Init berjalan")
 	local remotes = ReplicatedStorage.Remotes
@@ -362,6 +389,8 @@ function CombatService.Init()
 			notifyRemote:FireClient(killer, "Mengalahkan " .. entry.Model.Name .. "!", false)
 		end
 	end)
+
+	watchItemBuffs() -- HP pemain ikut naik/turun saat buff item aktif/habis
 end
 
 return CombatService

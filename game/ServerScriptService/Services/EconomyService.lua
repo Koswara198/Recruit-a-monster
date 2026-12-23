@@ -7,6 +7,7 @@ local MonsterConfig = require(ReplicatedStorage.Shared.MonsterConfig)
 local SizeConfig = require(ReplicatedStorage.Shared.SizeConfig)
 local MutationConfig = require(ReplicatedStorage.Shared.MutationConfig)
 local DataService = require(script.Parent.DataService)
+local RebirthService = require(script.Parent.RebirthService)
 local ShopService = require(script.Parent.ShopService)
 local MonsterService = require(script.Parent.MonsterService)
 
@@ -67,6 +68,7 @@ function EconomyService.CalcGps(player: Player): number
 
 	local plotMult = 1 + CFG.PlotBonusPerLevel * (data.PlotLevel - 1)
 	return total * plotMult * (1 + EconomyService.GetSkillBonus(player)) * ShopService.GetGoldMult(player)
+		* RebirthService.GetGoldMult(player)
 end
 
 -- Diamond per DETIK dari pet di plot
@@ -179,7 +181,7 @@ local function onWildDied(entry)
 		return
 	end
 	local k = CFG.KillGold
-	local amount = math.floor(k.Base * biome.Difficulty * (k.TierMult[entry.Tier] or 1) * ShopService.GetGoldMult(player) + 0.5)
+	local amount = math.floor(k.Base * biome.Difficulty * (k.TierMult[entry.Tier] or 1) * ShopService.GetGoldMult(player) * RebirthService.GetGoldMult(player) + 0.5)
 	local pos = entry.Root.Position + Vector3.new(0, entry.Root.Size.Y / 2 + 3, 0)
 	if amount > 0 and EconomyService.AddGold(player, amount) then
 		fxRemote:FireClient(player, "Gold", pos, amount)

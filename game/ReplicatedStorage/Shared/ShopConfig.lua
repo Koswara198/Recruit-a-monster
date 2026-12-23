@@ -21,31 +21,33 @@ ShopConfig.Tabs = {
 
 -- Pass permanen (per pemain)
 ShopConfig.Passes = {
-	{ Key = "GoldX3",          Name = "x3 Gold Income",        Desc = "Semua Gold (pasif + kill) x3",                 Id = 0, Robux = 799, Color = "Yellow" },
-	{ Key = "DiamondX2",       Name = "x2 Diamond Income",     Desc = "Semua Diamond x2",                             Id = 0, Robux = 599, Color = "Cyan" },
-	{ Key = "RecruitX2",       Name = "x2 Recruit Chance",     Desc = "Peluang merekrut monster x2",                  Id = 0, Robux = 499, Color = "Green" },
-	{ Key = "SecretRecruitX2", Name = "x2 Secret+ Recruit",    Desc = "Peluang rekrut Secret & Abyss x2",             Id = 0, Robux = 699, Color = "Purple" },
-	{ Key = "MutationX2",      Name = "x2 Mutation Chance",    Desc = "Peluang semua mutasi x2",                      Id = 0, Robux = 599, Color = "Orange" },
+	{ Key = "GoldX3",          Name = "x3 Gold Income",        Desc = "Semua Gold (pasif + kill) x3",                 Id = 0, Robux = 449, Color = "Yellow" },
+	{ Key = "DiamondX2",       Name = "x2 Diamond Income",     Desc = "Semua Diamond x2",                             Id = 0, Robux = 299, Color = "Cyan" },
+	{ Key = "RecruitX2",       Name = "x2 Recruit Chance",     Desc = "Peluang merekrut monster x2",                  Id = 0, Robux = 299, Color = "Green" },
+	{ Key = "SecretRecruitX2", Name = "x2 Secret+ Recruit",    Desc = "Peluang rekrut Secret & Abyss x2",             Id = 0, Robux = 499, Color = "Purple" },
+	{ Key = "MutationX2",      Name = "x2 Mutation Chance",    Desc = "Peluang semua mutasi x2",                      Id = 0, Robux = 349, Color = "Orange" },
 	{ Key = "UnlimitedSprint", Name = "Unlimited Sprint",      Desc = "Stamina sprint tidak pernah habis",            Id = 0, Robux = 199, Color = "Blue" },
 	{ Key = "ArmySlots3",      Name = "+3 Equip Monster",      Desc = "Kapasitas pasukan +3 slot",                    Id = 0, Robux = 399, Color = "Red" },
-	{ Key = "UnlimitedStorage",Name = "Unlimited Storage",     Desc = "Simpan monster tanpa batas",                   Id = 0, Robux = 349, Color = "Blue" },
-	{ Key = "VIP",             Name = "VIP",                   Desc = "Title VIP di atas kepala + bonus 10% Gold & Diamond", Id = 0, Robux = 999, Color = "Orange" },
+	{ Key = "UnlimitedStorage",Name = "Unlimited Storage",     Desc = "Simpan monster tanpa batas",                   Id = 0, Robux = 299, Color = "Blue" },
+	{ Key = "VIP",             Name = "VIP",                   Desc = "Title VIP di atas kepala + bonus 10% Gold & Diamond", Id = 0, Robux = 799, Color = "Orange" },
 }
 
 -- Produk berulang (boost untuk SATU SERVER)
 -- Kind "Luck"  : Mult = pengali peluang rekrut semua pemain di server. Beli lagi = durasi bertambah (stack).
 -- Kind "Omni"  : peluang spawn monster rarity Secret x2.
 -- Kind "Weather": event cuaca server (15 menit). Field Weather = kunci di ShopConfig.Weathers.
+-- Kind "Item"  : memberi item konsumable ke pembeli (field Item = kunci di ItemConfig.Items).
 --   Satu cuaca aktif sekali waktu: beli cuaca yang sama = durasi bertambah, beda = diganti.
 --   Tiap cuaca butuh 1 Developer Product sendiri (pemain memilih cuaca dengan memilih produknya).
 ShopConfig.Products = {
-	{ Key = "Luck2",   Kind = "Luck",    Mult = 2,  Duration = 3600, Name = "Server Luck x2",  Desc = "Peluang rekrut semua pemain x2 selama 1 jam", Id = 0, Robux = 49,  Color = "Green",  Attr = "Boost_Luck2" },
-	{ Key = "Luck5",   Kind = "Luck",    Mult = 5,  Duration = 3600, Name = "Server Luck x5",  Desc = "Peluang rekrut semua pemain x5 selama 1 jam", Id = 0, Robux = 149, Color = "Blue",   Attr = "Boost_Luck5" },
-	{ Key = "Luck10",  Kind = "Luck",    Mult = 10, Duration = 3600, Name = "Server Luck x10", Desc = "Peluang rekrut semua pemain x10 selama 1 jam", Id = 0, Robux = 299, Color = "Purple", Attr = "Boost_Luck10" },
-	{ Key = "Omni",    Kind = "Omni",    Duration = 1800, Name = "Omnipresence",   Desc = "Spawn monster Secret x2 selama 30 menit", Id = 0, Robux = 199, Color = "Orange", Attr = "Boost_Omni" },
+	{ Key = "Luck2",   Kind = "Luck",    Mult = 2,  Duration = 3600, Name = "Server Luck x2",  Desc = "Peluang rekrut semua pemain x2 selama 1 jam", Id = 0, Robux = 79,  Color = "Green",  Attr = "Boost_Luck2" },
+	{ Key = "Luck5",   Kind = "Luck",    Mult = 5,  Duration = 3600, Name = "Server Luck x5",  Desc = "Peluang rekrut semua pemain x5 selama 1 jam", Id = 0, Robux = 199, Color = "Blue",   Attr = "Boost_Luck5" },
+	{ Key = "Luck10",  Kind = "Luck",    Mult = 10, Duration = 3600, Name = "Server Luck x10", Desc = "Peluang rekrut semua pemain x10 selama 1 jam", Id = 0, Robux = 399, Color = "Purple", Attr = "Boost_Luck10" },
+	{ Key = "Omni",    Kind = "Omni",    Duration = 1800, Name = "Omnipresence",   Desc = "Spawn monster Secret x2 selama 30 menit", Id = 0, Robux = 299, Color = "Orange", Attr = "Boost_Omni" },
 	{ Key = "WeatherRain",  Kind = "Weather", Weather = "Rain",  Duration = 900, Name = "Cuaca: Hujan",  Desc = "Hujan 15 menit: Gold semua pemain x1.25", Id = 0, Robux = 99, Color = "Blue" },
 	{ Key = "WeatherSnow",  Kind = "Weather", Weather = "Snow",  Duration = 900, Name = "Cuaca: Salju",  Desc = "Salju 15 menit: Diamond semua pemain x1.25", Id = 0, Robux = 99, Color = "Cyan" },
 	{ Key = "WeatherStorm", Kind = "Weather", Weather = "Storm", Duration = 900, Name = "Cuaca: Badai",  Desc = "Badai 15 menit: peluang rekrut semua pemain x1.25", Id = 0, Robux = 129, Color = "Purple" },
+	{ Key = "UniverseSeed", Kind = "Item", Item = "UniverseSeed", Count = 1, Name = "Universe Seed", Desc = "Item: memulai Event Mutasi server selama 1 jam", Id = 0, Robux = 149, Color = "Orange" },
 }
 
 -- Efek cuaca. Buff: "Gold" | "Diamond" | "Recruit". Mult berlaku untuk semua pemain di server.
@@ -54,6 +56,14 @@ ShopConfig.Weathers = {
 	Rain  = { Name = "Hujan", Buff = "Gold",    Mult = 1.25, Tint = Color3.fromRGB(165, 180, 210), Brightness = -0.10, Saturation = -0.15 },
 	Snow  = { Name = "Salju", Buff = "Diamond", Mult = 1.25, Tint = Color3.fromRGB(215, 230, 255), Brightness = 0.02,  Saturation = -0.20 },
 	Storm = { Name = "Badai", Buff = "Recruit", Mult = 1.25, Tint = Color3.fromRGB(130, 140, 170), Brightness = -0.22, Saturation = -0.25 },
+}
+
+-- Lucky Day: event otomatis (tidak dijual). Peluang rekrut +30% (x1.3) untuk semua pemain.
+ShopConfig.Weathers.LuckyDay = { Name = "🍀 Lucky Day", Buff = "Recruit", Mult = 1.3, Tint = Color3.fromRGB(235, 255, 215), Brightness = 0.03, Saturation = 0.15 }
+ShopConfig.LuckyDay = {
+	Enabled = true,
+	Interval = 30 * 60, -- jeda antar event (detik)
+	Duration = 10 * 60, -- lama event (detik)
 }
 
 ShopConfig.SecretPlus = { Secret = true, Abyss = true } -- rarity untuk pass Secret+ Recruit

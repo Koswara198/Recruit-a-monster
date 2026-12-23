@@ -12,7 +12,7 @@ if not remotes then
 	remotes.Parent = ReplicatedStorage
 end
 
-for _, name in { "Notify", "Attack", "CombatFx", "RecruitResult", "ArmyAction", "ArmySync", "SkillAction", "SkillSync", "Sprint", "MonsterFx", "PlotPetAction", "PlotPetSync", "PetSellAction", "ShopAction" } do
+for _, name in { "Notify", "Attack", "CombatFx", "RecruitResult", "ArmyAction", "ArmySync", "SkillAction", "SkillSync", "Sprint", "MonsterFx", "PlotPetAction", "PlotPetSync", "PetSellAction", "ShopAction", "ItemAction", "RebirthAction" } do
 	if not remotes:FindFirstChild(name) then
 		local remote = Instance.new("RemoteEvent")
 		remote.Name = name
@@ -22,6 +22,7 @@ end
 
 local Services = ServerScriptService.Services
 local DataService = require(Services.DataService)
+local ItemService = require(Services.ItemService)
 local PlotService = require(Services.PlotService)
 local WorldService = require(Services.WorldService)
 local MonsterService = require(Services.MonsterService)
@@ -35,8 +36,10 @@ local SprintService = require(Services.SprintService)
 local PlotPetService = require(Services.PlotPetService)
 local PetSellService = require(Services.PetSellService)
 local ShopService = require(Services.ShopService)
+local RebirthService = require(Services.RebirthService)
 
 DataService.Init()
+ItemService.Init() -- sebelum service yang membaca efek item/buff
 ShopService.Init() -- sebelum service yang membaca efek pass/boost
 PlotService.Init()
 --WorldService.Init()
@@ -50,6 +53,7 @@ MonsterAnimator.Init()
 SprintService.Init()
 PlotPetService.Init() -- setelah PlotService, EconomyService, dan MonsterFactory
 PetSellService.Init()
+RebirthService.Init()
 
 Players.CharacterAutoLoads = false
 
