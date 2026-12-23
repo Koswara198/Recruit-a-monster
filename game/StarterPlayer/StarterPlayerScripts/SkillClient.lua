@@ -9,6 +9,7 @@ local syncRemote = remotes:WaitForChild("SkillSync")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SkillConfig = require(Shared:WaitForChild("SkillConfig"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
 local levels = {}
@@ -30,16 +31,19 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 ---------------------------------------------------------------------
--- Tombol pembuka (kolom kiri, di bawah tombol Pasukan)
+-- Tombol pembuka (baris di Sidebar, di bawah tombol Backpack)
 ---------------------------------------------------------------------
-local openBtn = UIStyle.button(gui, {
+local skillRow = Sidebar.row({
 	Name = "OpenSkill",
-	Position = UDim2.fromOffset(16, 328),
-	Size = UDim2.fromOffset(250, 38),
+	LayoutOrder = Sidebar.Order.Skill,
+	Button = true,
 	Color = C.Purple,
-	TextSize = 17,
+	Icon = { Text = "✨" },
 	Text = UserInputService.KeyboardEnabled and "Skill Tree  [K]" or "Skill",
+	TextSize = 17,
+	Tip = "Skill Tree",
 })
+local openBtn = skillRow.Root
 
 ---------------------------------------------------------------------
 -- Panel

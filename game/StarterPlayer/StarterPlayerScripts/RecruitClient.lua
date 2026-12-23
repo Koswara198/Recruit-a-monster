@@ -11,6 +11,7 @@ local SizeConfig = require(Shared:WaitForChild("SizeConfig"))
 local MutationConfig = require(Shared:WaitForChild("MutationConfig"))
 local TraitUtil = require(Shared:WaitForChild("TraitUtil"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
 local WHITE = Color3.new(1, 1, 1)
@@ -22,26 +23,6 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "RecruitHUD"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-
----------------------------------------------------------------------
--- Counter jumlah monster (di bawah pill Plot)
----------------------------------------------------------------------
-local countPill = UIStyle.pill(gui, {
-	Name = "MonsterCount",
-	Position = UDim2.fromOffset(16, 198),
-	Size = UDim2.fromOffset(250, 28),
-	Text = "",
-	TextSize = 16,
-})
-local count = countPill.Label
-
-local function refreshCount()
-	local maxInv = player:GetAttribute("MaxInventory") or MonsterConfig.MaxInventory
-	count.Text = ("Monster: %d / %s"):format(player:GetAttribute("MonsterCount") or 0, maxInv >= 1000000 and "Unlimited" or tostring(maxInv))
-end
-player:GetAttributeChangedSignal("MonsterCount"):Connect(refreshCount)
-player:GetAttributeChangedSignal("MaxInventory"):Connect(refreshCount)
-refreshCount()
 
 ---------------------------------------------------------------------
 -- Popup hasil rekrut
@@ -296,6 +277,10 @@ local function present(status: string, monsterId: string, tierName: string, chan
 	if not cfg then
 		return
 	end
+	local skipSuspense = status == "Accepted" -- sudah dipilih lewat panel tawaran
+	if skipSuspense then
+		status = "Success"
+	end
 	local rarity = MonsterConfig.Rarities[cfg.Rarity]
 	local tier = MonsterConfig.Tiers[tierName]
 	local mut = MutationConfig.Get(mutationName)
@@ -325,7 +310,7 @@ local function present(status: string, monsterId: string, tierName: string, chan
 		nameLabel.TextColor3 = GRAY
 		stroke.Color = UIStyle.Outline
 		info.Text = ("Peluang: %s  (%s)"):format(odds(chance), percent(chance))
-		task.wait(fast and 0.3 or 0.9)
+		task.wait(skipSuspense and 0.05 or (fast and 0.3 or 0.9))
 
 		-- Fase 2: reveal
 		nameLabel.Text = fullName
@@ -376,6 +361,14 @@ end
 
 resultRemote.OnClientEvent:Connect(function(status, monsterId, tierName, chance, sizeName, pos, mutationName)
 	if type(status) ~= "string" or type(monsterId) ~= "string" or type(chance) ~= "number" then
+		return
+	end
+	if status == "Accepted" then
+		-- Sudah dipilih lewat panel tawaran: tanpa popup lama, hanya efek visual
+		local cfg = MonsterConfig.Monsters[monsterId]
+		if cfg then
+			task.spawn(playRecruitFx, typeof(pos) == "Vector3" and pos or nil, cfg.Rarity, sizeName, mutationName)
+		end
 		return
 	end
 	table.insert(queue, { status, monsterId, tierName, chance, sizeName, typeof(pos) == "Vector3" and pos or nil, mutationName })

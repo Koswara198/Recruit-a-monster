@@ -13,6 +13,7 @@ local actionRemote = remotes:WaitForChild("ShopAction")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
 local tab = ShopConfig.Tabs[1].Name
@@ -58,16 +59,19 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 ---------------------------------------------------------------------
--- Tombol pembuka (kolom kiri, di bawah tombol Plot Pets)
+-- Tombol pembuka (baris di Sidebar, di bawah tombol Plot Pets)
 ---------------------------------------------------------------------
-local openBtn = UIStyle.button(gui, {
+local shopRow = Sidebar.row({
 	Name = "OpenShop",
-	Position = UDim2.fromOffset(16, 428),
-	Size = UDim2.fromOffset(250, 38),
+	LayoutOrder = Sidebar.Order.Shop,
+	Button = true,
 	Color = C.Orange,
-	TextSize = 17,
+	Icon = { Text = "🛒" },
 	Text = "Shop",
+	TextSize = 17,
+	Tip = "Shop",
 })
+local openBtn = shopRow.Root
 
 ---------------------------------------------------------------------
 -- Pill boost server aktif (tengah atas)

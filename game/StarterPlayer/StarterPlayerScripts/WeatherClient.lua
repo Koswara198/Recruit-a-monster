@@ -56,7 +56,13 @@ local snow = makeEmitter({
 	Acceleration = Vector3.new(2, 0, 1),
 })
 
-local emittersFor = { Rain = { rain }, Storm = { heavyRain }, Snow = { snow } }
+local clover = makeEmitter({
+	Rate = 60, Lifetime = NumberRange.new(5), Speed = NumberRange.new(5, 9),
+	Size = NumberSequence.new(0.45), Color = ColorSequence.new(Color3.fromRGB(150, 255, 110), Color3.fromRGB(255, 225, 90)),
+	LightEmission = 0.8, RotSpeed = NumberRange.new(-90, 90),
+})
+
+local emittersFor = { LuckyDay = { clover }, Rain = { rain }, Storm = { heavyRain }, Snow = { snow } }
 local current = ""
 
 local function apply(key: string)

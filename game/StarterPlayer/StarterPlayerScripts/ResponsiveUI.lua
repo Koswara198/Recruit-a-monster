@@ -25,17 +25,23 @@ if UserInputService.TouchEnabled then
 end
 
 local TARGET_GUIS = {
-	HUD = true,
 	CombatHUD = true,
 	MainHUD = true,
 	RecruitHUD = true,
 	ArmyHUD = true,
 	SkillHUD = true,
 	SprintHUD = true,
-	EconomyHUD = true,
 	PlotPetHUD = true,
 	BackpackHUD = true,
+	SidebarHUD = true,
+	ShopHUD = true, -- Shop Robux: ikut diskalakan & di-fit ke layar HP
+	RebirthHUD = true, -- tombol Rebirth (kanan) + panelnya
 }
+
+-- ScreenGui panel menu: DisplayOrder lebih tinggi dari tombol aksi layar sentuh (Attack/Sprint/Jump)
+-- sehingga panel menutupi tombol itu (tombol tidak digeser), dan panel menahan sentuhan.
+local MENU_GUIS = { BackpackHUD = true, SkillHUD = true, ShopHUD = true, RebirthHUD = true }
+local MENU_DISPLAY_ORDER = 5
 
 local REF_W, REF_H = 640, 460 -- layar sebesar ini (atau lebih) tampil 100%
 local MIN_SCALE = 0.6         -- batas terkecil skala HUD
@@ -48,8 +54,8 @@ local MENU_H = 30             -- tinggi tombol menu di layar sentuh (pixel layar
 local MENU_GAP = 6            -- jarak antar tombol menu
 local MENU_TEXT = 13          -- ukuran maksimum teks tombol menu (pixel layar)
 
--- HUD kolom kiri (Gold, Diamond, HP, Plot, Monster, Gold/detik) diperkecil lagi di layar sentuh
-local COMPACT_GUIS = { HUD = true, RecruitHUD = true, EconomyHUD = true }
+-- Sidebar kolom kiri (Gold, Diamond, HP, Plot, Monster, tombol menu) diperkecil lagi di layar sentuh
+local COMPACT_GUIS = { SidebarHUD = true, RecruitHUD = true }
 local TOUCH_COMPACT = 0.78    -- pengali skala khusus HUD kolom kiri di layar sentuh
 local MIN_COMPACT = 0.5       -- batas terkecil skala HUD ringkas
 
@@ -65,7 +71,7 @@ local SPRINT_GAP = 14         -- jarak bersih antar tepi tombol Attack dan Sprin
 local PORTRAIT_LIFT = 190     -- pixel layar: ruang untuk thumbstick/tombol di bawah (portrait)
 
 -- Tombol pembuka menu -> urutan slot di kanan atas (khusus layar sentuh)
-local TOUCH_MENU = { BackpackHUD = 1, SkillHUD = 2 }
+local TOUCH_MENU = { BackpackHUD = 1, SkillHUD = 2, RebirthHUD = 3 }
 
 local managed = {} -- [ScreenGui] = { Root, Scale, Panels, Touch, Bottom }
 
@@ -241,6 +247,21 @@ local function layoutActionButtons()
 		sprintBtn.Position = UDim2.fromOffset(center.X + sprintOffsetX, center.Y + sprintOffsetY)
 		fitActionTitle(sprintBtn, smallSize)
 		hookButton(sprintBtn, layoutActionButtons)
+
+		-- Bar stamina tepat di atas tombol Sprint (lebar = diameter tombol, persenan Fill tidak berubah)
+		local bar = playerGui:FindFirstChild("StaminaBar", true)
+		local root = bar and bar.Parent
+		if bar and bar:IsA("GuiObject") and root and root:IsA("GuiObject") then
+			local sc = root:FindFirstChildOfClass("UIScale")
+			local s = sc and sc.Scale or 1
+			local screenCenter = sprintParent.AbsolutePosition
+				+ center
+				+ Vector2.new(sprintOffsetX, sprintOffsetY)
+			local p = (screenCenter - root.AbsolutePosition) / s
+			bar.AnchorPoint = Vector2.new(0.5, 1)
+			bar.Size = UDim2.fromOffset(smallSize / s, 8 / s)
+			bar.Position = UDim2.fromOffset(p.X, p.Y - (smallSize * 0.5 + 6) / s)
+		end
 	end
 
 	-- Jump digeser ke kiri Attack dengan jarak aman, seukuran Sprint
@@ -259,6 +280,10 @@ end
 local function setup(gui: ScreenGui)
 	if managed[gui] or not TARGET_GUIS[gui.Name] then
 		return
+	end
+
+	if MENU_GUIS[gui.Name] then
+		gui.DisplayOrder = MENU_DISPLAY_ORDER
 	end
 
 	local root = Instance.new("Frame")
@@ -283,6 +308,9 @@ local function setup(gui: ScreenGui)
 			local ps = Instance.new("UIScale")
 			ps.Name = "PanelFit"
 			ps.Parent = child
+			if MENU_GUIS[gui.Name] then
+				child.Active = true -- sentuhan tidak tembus ke tombol aksi di bawah panel
+			end
 			info.Panels[child] = { Scale = ps, W = sz.X.Offset, H = sz.Y.Offset }
 		elseif child:IsA("TextButton") and TOUCH_MENU[gui.Name] then
 			info.Touch[child] = TOUCH_MENU[gui.Name]

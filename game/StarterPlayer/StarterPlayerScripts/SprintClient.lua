@@ -15,6 +15,7 @@ local player = Players.LocalPlayer
 local sprintRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Sprint")
 local UIStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIStyle"))
 
+local UserInputService = game:GetService("UserInputService")
 local GOLD = Color3.fromRGB(255, 205, 70)
 
 ---------------------------------------------------------------------
@@ -34,6 +35,19 @@ local staminaBar = UIStyle.bar(gui, {
 	Visible = false,
 })
 local barBg = staminaBar.Root
+barBg.Name = "StaminaBar"
+
+-- Bar stamina ditaruh di atas bar perintah (ArmyClient mengisi attribute CommandBarTop)
+local STAMINA_GAP = 12
+local function placeStaminaBar()
+	if UserInputService.TouchEnabled then
+		return -- HP: diatur ResponsiveUI (di atas tombol Sprint)
+	end
+	local top = player:GetAttribute("CommandBarTop") or 154
+	barBg.Position = UDim2.new(0.5, 0, 1, -(top + STAMINA_GAP))
+end
+player:GetAttributeChangedSignal("CommandBarTop"):Connect(placeStaminaBar)
+placeStaminaBar()
 local fill = staminaBar.Fill
 
 local function refreshBar()
