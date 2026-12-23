@@ -74,10 +74,11 @@ local function layout(slot, level: number)
 	local cf = slot.CFrame
 	local structure = slot.Model.Structure
 
-	-- Lantai plot
+	-- Lantai plot (lingkaran: silinder datar; ukuran absolut, tidak berubah saat upgrade)
 	local base = getOrCreatePart(structure, "Base")
-	base.Size = Vector3.new(size, 1, size)
-	base.CFrame = cf
+	base.Shape = Enum.PartType.Cylinder
+	base.Size = Vector3.new(1, size, size)
+	base.CFrame = cf * CFrame.Angles(0, 0, math.pi / 2)
 	base.Material = Enum.Material.Grass
 	base.Color = Color3.fromRGB(106, 150, 82)
 
@@ -93,7 +94,8 @@ local function layout(slot, level: number)
 	-- Pad upgrade plot
 	local pad = getOrCreatePart(structure, "UpgradePad")
 	pad.Size = Vector3.new(6, 1, 6)
-	pad.CFrame = cf * CFrame.new(size / 2 - 8, 1, size / 2 - 8)
+	local padOffset = (size / 2 - 8) / math.sqrt(2) -- di dalam lingkaran, arah diagonal
+	pad.CFrame = cf * CFrame.new(padOffset, 1, padOffset)
 	pad.Color = Color3.fromRGB(255, 200, 40)
 	pad.Material = Enum.Material.Neon
 

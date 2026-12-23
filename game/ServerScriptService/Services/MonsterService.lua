@@ -169,7 +169,7 @@ local function spawnMonsterAt(monsterId: string, tierName: string, biomeName: st
 	local biome = MonsterConfig.Biomes[biomeName]
 	local cfg = MonsterConfig.Monsters[monsterId]
 	local tier = MonsterConfig.Tiers[tierName]
-	local stats = MonsterConfig.GetWildStats(monsterId, biome.Difficulty, tierName)
+	local stats = MonsterConfig.GetWildStats(monsterId, biome.Difficulty, tierName, biomeName)
 	local model = MonsterFactory.Build(monsterId, tierName, stats)
 	local root = model.PrimaryPart
 	local hum = model:FindFirstChildOfClass("Humanoid")

@@ -37,7 +37,6 @@ local petModels = {} -- [Player] = { [uid] = Model }
 local lastAction = {} -- [Player] = os.clock()
 local aiState = setmetatable({}, { __mode = "k" }) -- [Model] = state gerak
 
-local COLUMNS = 4 -- pet per baris saat pertama kali ditaruh di plot
 local HOTBAR_SIZE = CFG.HotbarSize or 9
 local spawnAt = {} -- [Player] = { [uid] = Vector2(x, z lokal plot) }: titik klik saat menaruh dari hotbar
 
@@ -217,8 +216,16 @@ end
 local function getBounds(slot, level: number)
 	local size = GameConfig.GetPlotSize(level)
 	local base = slot.Model.Structure:FindFirstChild("Base")
-	local groundY = base and (base.Position.Y + base.Size.Y / 2) or (slot.CFrame.Position.Y + 0.5)
-	return { Slot = slot, Size = size, Half = size / 2, GroundY = groundY }
+	local groundY = slot.CFrame.Position.Y + 0.5
+	if base then
+		-- Lantai plot berbentuk silinder: tingginya di sumbu X (diputar agar datar)
+		local thickness = base.Size.Y
+		if base:IsA("Part") and base.Shape == Enum.PartType.Cylinder then
+			thickness = base.Size.X
+		end
+		groundY = base.Position.Y + thickness / 2
+	end
+	return { Slot = slot, Size = size, Half = size / 2, Radius = size / 2, GroundY = groundY }
 end
 
 local function toWorld(B, x: number, z: number): Vector3
@@ -226,7 +233,8 @@ local function toWorld(B, x: number, z: number): Vector3
 	return Vector3.new(w.X, B.GroundY, w.Z)
 end
 
--- Pagar tak terlihat di keempat sisi plot (ukuran mengikuti level plot)
+-- Pagar tak terlihat berbentuk CINCIN mengikuti tepi lingkaran plot
+local FENCE_SEGMENTS = 24
 local function ensureFence(B)
 	local slot = B.Slot
 	local folder = slot.Model:FindFirstChild("PetFence")
@@ -235,19 +243,20 @@ local function ensureFence(B)
 		folder.Name = "PetFence"
 		folder.Parent = slot.Model
 	end
+	-- Buang sisa pagar lama (persegi) bila ada
+	for _, child in folder:GetChildren() do
+		if not child.Name:match("^Seg%d+$") then
+			child:Destroy()
+		end
+	end
 	local h = CFG.FenceHeight
-	local half, size = B.Half, B.Size
-	local defs = {
-		North = { Vector3.new(0, 0, -(half + 1)), Vector3.new(size + 4, h, 2) },
-		South = { Vector3.new(0, 0, half + 1), Vector3.new(size + 4, h, 2) },
-		West = { Vector3.new(-(half + 1), 0, 0), Vector3.new(2, h, size + 4) },
-		East = { Vector3.new(half + 1, 0, 0), Vector3.new(2, h, size + 4) },
-	}
-	for name, d in defs do
-		local wall = folder:FindFirstChild(name) :: Part?
+	local r = B.Radius + 1
+	local segLen = (2 * math.pi * r) / FENCE_SEGMENTS + 2 -- sedikit overlap agar rapat
+	for i = 1, FENCE_SEGMENTS do
+		local wall = folder:FindFirstChild("Seg" .. i) :: Part?
 		if not wall then
 			wall = Instance.new("Part")
-			wall.Name = name
+			wall.Name = "Seg" .. i
 			wall.Anchored = true
 			wall.CanCollide = true
 			wall.CanQuery = false -- tidak terdeteksi raycast / kamera / klik
@@ -256,9 +265,13 @@ local function ensureFence(B)
 			wall.CollisionGroup = WALL_GROUP
 			wall.Parent = folder
 		end
-		wall.Size = d[2]
-		local w = slot.CFrame:PointToWorldSpace(d[1])
-		wall.CFrame = CFrame.new(w.X, B.GroundY + h / 2, w.Z) * slot.CFrame.Rotation
+		wall.Size = Vector3.new(segLen, h, 2)
+		local a = (i - 1) / FENCE_SEGMENTS * math.pi * 2
+		local localPos = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local tangent = Vector3.new(-math.sin(a), 0, math.cos(a)) -- tangensial terhadap lingkaran
+		local w = slot.CFrame:PointToWorldSpace(localPos)
+		local rot = CFrame.fromMatrix(Vector3.zero, slot.CFrame:VectorToWorldSpace(tangent), Vector3.yAxis)
+		wall.CFrame = CFrame.new(w.X, B.GroundY + h / 2, w.Z) * rot
 	end
 end
 
@@ -357,14 +370,14 @@ local function buildModel(player: Player, owned): Model?
 	return model
 end
 
--- Posisi awal pet baru: baris-baris rapi di tengah plot, menghadap sisi spawn
+-- Posisi awal pet baru: menyebar merata di dalam lingkaran plot (pola spiral bunga matahari)
 local function placeAtStart(model: Model, B, index: number, total: number)
-	local spacing = math.clamp(B.Size / 6, 8, 14)
-	local row = (index - 1) // COLUMNS
-	local col = (index - 1) % COLUMNS
-	local inRow = math.min(COLUMNS, total - row * COLUMNS)
-	local x = (col - (inRow - 1) / 2) * spacing
-	local z = -B.Size * 0.1 + row * spacing
+	local maxR = math.max(B.Radius - CFG.WanderMargin - 4, 4)
+	local scale = total > 1 and maxR / math.sqrt(total) or 0
+	local a = index * 2.39996 -- sudut emas (radian)
+	local r = scale * math.sqrt(index)
+	local x = math.cos(a) * r
+	local z = math.sin(a) * r
 	local world = toWorld(B, x, z)
 	local bottom = model:GetAttribute("BottomOffset") or 1
 	model:PivotTo(CFrame.new(world.X, B.GroundY + bottom + 0.2, world.Z) * B.Slot.CFrame.Rotation)
@@ -467,14 +480,16 @@ end
 
 -- Cari titik tujuan acak di dalam plot (jauh dari tepi, pad, dan jalur menabrak pad)
 local function pickTarget(st, hum: Humanoid, root: BasePart, B, now: number): boolean
-	local half = B.Half
-	local limit = half - CFG.WanderMargin
+	local limit = B.Radius - CFG.WanderMargin
 	local lp = B.Slot.CFrame:PointToObjectSpace(root.Position)
-	local pads = { { 0, -(half - 8) }, { half - 8, half - 8 } } -- spawn, pad upgrade
+	local padOffset = (B.Radius - 8) / math.sqrt(2)
+	local pads = { { 0, -(B.Radius - 8) }, { padOffset, padOffset } } -- spawn, pad upgrade
 
 	for _ = 1, 10 do
-		local x = (math.random() * 2 - 1) * limit
-		local z = (math.random() * 2 - 1) * limit
+		local r = limit * math.sqrt(math.random()) -- titik acak merata di dalam lingkaran
+		local t = math.random() * math.pi * 2
+		local x = math.cos(t) * r
+		local z = math.sin(t) * r
 		local ok = math.sqrt((x - lp.X) ^ 2 + (z - lp.Z) ^ 2) >= 6
 		if ok then
 			for _, pad in pads do
@@ -512,11 +527,16 @@ local function stepPet(model: Model, B, now: number)
 
 	-- Penjaga batas: jika pet di luar plot atau jatuh, kembalikan ke dalam plot
 	local lp = B.Slot.CFrame:PointToObjectSpace(root.Position)
-	local limit = B.Half - 1.5
+	local limit = B.Radius - 1.5
 	local fell = root.Position.Y < B.GroundY - 6
-	if fell or math.abs(lp.X) > limit or math.abs(lp.Z) > limit then
-		local x = fell and 0 or math.clamp(lp.X, -(limit - 2), limit - 2)
-		local z = fell and 0 or math.clamp(lp.Z, -(limit - 2), limit - 2)
+	local dist = math.sqrt(lp.X ^ 2 + lp.Z ^ 2)
+	if fell or dist > limit then
+		-- Kembalikan ke titik terdekat di dalam lingkaran
+		local x, z = 0, 0
+		if not fell and dist > 0 then
+			local k = (limit - 2) / dist
+			x, z = lp.X * k, lp.Z * k
+		end
 		local world = toWorld(B, x, z)
 		local bottom = model:GetAttribute("BottomOffset") or 1
 		model:PivotTo(CFrame.new(world.X, B.GroundY + bottom + 0.2, world.Z) * model:GetPivot().Rotation)
@@ -678,14 +698,20 @@ function PlotPetService.PlaceAt(player: Player, uid: any, position: any): (boole
 
 	local B = getBounds(slot, data.PlotLevel)
 	local lp = slot.CFrame:PointToObjectSpace(position)
-	local limit = B.Half - 3
-	if math.abs(lp.X) > limit or math.abs(lp.Z) > limit then
+	local dist = math.sqrt(lp.X ^ 2 + lp.Z ^ 2)
+	local limit = B.Radius - 3
+	if dist > limit then
 		notify(player, "Klik di dalam area plot milikmu.", true)
 		return false, "OutsidePlot"
 	end
-	local margin = B.Half - CFG.WanderMargin -- jaga jarak dari tepi agar pet tidak mentok pagar
+	local margin = B.Radius - CFG.WanderMargin -- jaga jarak dari tepi agar pet tidak mentok pagar
 	spawnAt[player] = spawnAt[player] or {}
-	spawnAt[player][uid] = Vector2.new(math.clamp(lp.X, -margin, margin), math.clamp(lp.Z, -margin, margin))
+	local x, z = lp.X, lp.Z
+	if dist > margin and dist > 0 then -- dorong ke dalam lingkaran bila terlalu dekat tepi
+		local k = margin / dist
+		x, z = lp.X * k, lp.Z * k
+	end
+	spawnAt[player][uid] = Vector2.new(x, z)
 	local ok, reason = PlotPetService.Place(player, uid)
 	if not ok then
 		spawnAt[player][uid] = nil

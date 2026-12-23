@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 local DataService = require(script.Parent.DataService)
+local ItemService = require(script.Parent.ItemService)
 
 local ShopService = {}
 
@@ -165,7 +166,18 @@ local function publishBoosts()
 end
 
 local function activateBoost(def, buyer: Player): boolean
-	if def.Enabled == false or (def.Kind ~= "Luck" and def.Kind ~= "Omni" and def.Kind ~= "Weather") then
+	if def.Enabled == false then
+		return false
+	end
+	-- Produk item: beri item konsumable ke pembeli (mis. Universe Seed)
+	if def.Kind == "Item" then
+		if ItemService.GiveItem(buyer, def.Item, def.Count or 1) then
+			notifyRemote:FireClient(buyer, def.Name .. " diterima! Cek panel item.", false)
+			return true
+		end
+		return false
+	end
+	if def.Kind ~= "Luck" and def.Kind ~= "Omni" and def.Kind ~= "Weather" then
 		return false
 	end
 	local now = workspace:GetServerTimeNow()
@@ -285,10 +297,12 @@ end
 
 function ShopService.GetGoldMult(player: Player): number
 	return (ShopService.Has(player, "GoldX3") and 3 or 1) * vipMult(player) * weatherMult("Gold")
+		* ItemService.GetGoldMult(player) -- Pot o' Gold
 end
 
 function ShopService.GetDiamondMult(player: Player): number
 	return (ShopService.Has(player, "DiamondX2") and 2 or 1) * vipMult(player) * weatherMult("Diamond")
+		* ItemService.GetDiamondMult(player) -- Crystalline String
 end
 
 -- Pengali peluang rekrut dari pass (belum termasuk Server Luck)
@@ -379,8 +393,21 @@ function ShopService.Init()
 
 	publishBoosts()
 	task.spawn(function()
+		local lucky = ShopConfig.LuckyDay
+		local nextLucky = workspace:GetServerTimeNow() + lucky.Interval
 		while true do
 			task.wait(1)
+			local now = workspace:GetServerTimeNow()
+			-- DebugLuckyDay hanya untuk tes di Studio
+			local forced = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("DebugLuckyDay") == true
+			-- tidak menimpa cuaca yang sedang aktif (mis. hasil pembelian pemain)
+			if forced or (lucky.Enabled and now >= nextLucky and not activeWeather()) then
+				workspace:SetAttribute("DebugLuckyDay", nil)
+				weather.Key = "LuckyDay"
+				weather.Ends = now + lucky.Duration
+				nextLucky = weather.Ends + lucky.Interval
+				notifyRemote:FireAllClients("🍀 Lucky Day dimulai! Peluang rekrut monster +30%!", false)
+			end
 			publishBoosts() -- Server Luck kembali ke 1 saat boost habis
 		end
 	end)
