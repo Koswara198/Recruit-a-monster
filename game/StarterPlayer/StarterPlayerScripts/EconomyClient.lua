@@ -2,23 +2,21 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
-local UIStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIStyle"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "EconomyHUD"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
--- Di bawah counter Monster
-local pill = UIStyle.pill(gui, {
+-- Baris Sidebar di bawah counter Monster
+local goldSecRow = Sidebar.row({
 	Name = "GoldPerSecond",
-	Position = UDim2.fromOffset(16, 238),
-	Size = UDim2.fromOffset(250, 28),
+	LayoutOrder = Sidebar.Order.GoldPerSec,
+	Icon = { Text = "💰" },
 	Text = "",
 	TextSize = 16,
 	TextColor = UIStyle.Colors.Yellow,
+	Tip = "",
 })
-local label = pill.Label
+local label = goldSecRow.Label
 
 local function format(n: number): string
 	if n >= 1e6 then
@@ -30,7 +28,9 @@ local function format(n: number): string
 end
 
 local function refresh()
-	label.Text = ("+%s Gold / detik"):format(format(player:GetAttribute("GoldPerSecond") or 0))
+	local txt = ("+%s Gold / detik"):format(format(player:GetAttribute("GoldPerSecond") or 0))
+	label.Text = txt
+	goldSecRow.SetTip(txt)
 end
 player:GetAttributeChangedSignal("GoldPerSecond"):Connect(refresh)
 refresh()

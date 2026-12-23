@@ -27,6 +27,7 @@ local plotSync = remotes:WaitForChild("PlotPetSync")
 local armyAction = remotes:WaitForChild("ArmyAction")
 local armySync = remotes:WaitForChild("ArmySync")
 local sellAction = remotes:WaitForChild("PetSellAction")
+local itemAction = remotes:WaitForChild("ItemAction")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MonsterConfig = require(Shared:WaitForChild("MonsterConfig"))
@@ -34,6 +35,8 @@ local MutationConfig = require(Shared:WaitForChild("MutationConfig"))
 local TraitUtil = require(Shared:WaitForChild("TraitUtil"))
 local PetStats = require(Shared:WaitForChild("PetStats"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local ItemConfig = require(Shared:WaitForChild("ItemConfig"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
 local HOTBAR_SIZE = GameConfig.PlotPets.HotbarSize or 9
@@ -73,6 +76,7 @@ local mode: string? = nil            -- nil | "Sell" | "Lock" (hanya di tab Mons
 local sellSet = {}                   -- uid terpilih di mode Sell
 local filterState = { Rarity = "All", SortIndex = 1, Descending = true }
 local selectedUid: string? = nil
+local selectedItem: string? = nil     -- key item terpilih di tab Inventory
 local selectedHotbar: number? = nil
 local placementUid: string? = nil
 local lastShown = {}
@@ -115,6 +119,24 @@ local function countText(): string
 	return ("%d/%s"):format(#owned, mx >= 100000 and "∞" or tostring(mx))
 end
 
+-- Item (tab Inventory): jumlah & buff dibaca dari attribute yang disinkronkan ItemService
+local function itemOwned(key: string): number
+	return player:GetAttribute("Item_" .. key) or 0
+end
+local function buffEnds(key: string): number
+	local v = player:GetAttribute("Buff_" .. key)
+	return type(v) == "number" and v or 0
+end
+local function fmtTimeLeft(sec: number): string
+	sec = math.max(0, math.floor(sec))
+	local h = sec // 3600
+	local m = (sec % 3600) // 60
+	if h > 0 then
+		return ("%d:%02d:%02d"):format(h, m, sec % 60)
+	end
+	return ("%d:%02d"):format(m, sec % 60)
+end
+
 ---------------------------------------------------------------------
 -- Layar
 ---------------------------------------------------------------------
@@ -130,19 +152,27 @@ overlay.IgnoreGuiInset = true
 overlay.DisplayOrder = 60
 overlay.Parent = playerGui
 
-local openBtn = UIStyle.button(gui, {
+-- Tombol pembuka kini baris di Sidebar (ikon tetap terlihat saat dilipat)
+local openRow = Sidebar.row({
 	Name = "OpenBackpack",
-	Position = UDim2.fromOffset(16, 278),
-	Size = UDim2.fromOffset(250, 38),
+	LayoutOrder = Sidebar.Order.Backpack,
+	Button = true,
 	Color = C.Blue,
+	Icon = { Text = "🎒" },
+	Text = "",
 	TextSize = 17,
+	Tip = "",
 })
+local openBtn = openRow.Root
 local function refreshOpenBtn()
+	local txt
 	if UserInputService.KeyboardEnabled then
-		openBtn.Text = ("Backpack: %s  [B]"):format(countText())
+		txt = ("Backpack: %s  [B]"):format(countText())
 	else
-		openBtn.Text = ("Backpack %s"):format(countText())
+		txt = ("Backpack %s"):format(countText())
 	end
+	openRow.Label.Text = txt
+	openRow.SetTip(txt)
 end
 refreshOpenBtn()
 
@@ -231,7 +261,7 @@ equipPad.Parent = equipScroll
 
 local modeHint = ink(window, {
 	Name = "ModeHint", Text = "", TextSize = 14,
-	Position = UDim2.fromOffset(26, 180), Size = UDim2.fromOffset(440, 26), Wrap = true,
+	Position = UDim2.fromOffset(446, 42), Size = UDim2.fromOffset(226, 30), Wrap = true,
 })
 local filterBtn = UIStyle.button(window, {
 	Name = "FilterBy", Text = "Filter by", Position = UDim2.fromOffset(470, 177), Size = UDim2.fromOffset(150, 30),
@@ -285,6 +315,58 @@ end
 local scroll = makeScroll("Scroll")      -- kartu monster
 local invScroll = makeScroll("InvScroll") -- item (kosong sampai ada sistem item)
 invScroll.Visible = false
+
+-- Kotak cari monster (tab Monster). Dibungkus do-end agar tidak menambah local di level atas.
+do
+	filterState.Search = ""
+	local box = Instance.new("TextBox")
+	box.Name = "SearchBox"
+	box.Position = UDim2.fromOffset(22, 177)
+	box.Size = UDim2.fromOffset(300, 30)
+	box.BackgroundColor3 = LIST_BG
+	box.BorderSizePixel = 0
+	box.ClearTextOnFocus = false
+	box.Font = Enum.Font.GothamBold
+	box.TextSize = 14
+	box.TextColor3 = WHITE
+	box.PlaceholderText = "Cari nama monster..."
+	box.PlaceholderColor3 = Color3.fromRGB(190, 195, 230)
+	box.Text = ""
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.TextTruncate = Enum.TextTruncate.AtEnd
+	box.ZIndex = 6
+	box.Parent = window
+	UIStyle.corner(box, 10)
+	UIStyle.outline(box, 2)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 30)
+	pad.Parent = box
+
+	local clear = Instance.new("TextButton")
+	clear.Name = "SearchClear"
+	clear.AnchorPoint = Vector2.new(1, 0)
+	clear.Position = UDim2.new(1, 28, 0, 0)
+	clear.Size = UDim2.fromOffset(28, 30)
+	clear.BackgroundTransparency = 1
+	clear.Font = Enum.Font.GothamBold
+	clear.TextSize = 16
+	clear.TextColor3 = WHITE
+	clear.Text = "X"
+	clear.Visible = false
+	clear.ZIndex = 7
+	clear.Parent = box
+	clear.Activated:Connect(function()
+		box.Text = ""
+	end)
+
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		clear.Visible = box.Text ~= ""
+		filterState.Search = string.lower((string.match(box.Text, "^%s*(.-)%s*$")))
+		scroll.CanvasPosition = Vector2.zero
+		render()
+	end)
+end
 
 local emptyLabel = UIStyle.label(listPanel, {
 	Position = UDim2.fromOffset(30, 70), Size = UDim2.new(1, -60, 0, 120), TextSize = 19,
@@ -549,7 +631,9 @@ local function applyFilter(items)
 	local descending = filterState.Descending
 	local out = {}
 	for _, it in items do
-		if filterState.Rarity == "All" or it.Info.Rarity == filterState.Rarity then
+		local nameMatches = tab ~= "Monster" or filterState.Search == ""
+			or string.find(string.lower(it.Info.Name), filterState.Search, 1, true) ~= nil
+		if nameMatches and (filterState.Rarity == "All" or it.Info.Rarity == filterState.Rarity) then
 			table.insert(out, it)
 		end
 	end
@@ -1433,7 +1517,7 @@ local function aimOnPlot(ray: Ray): (Vector3?, boolean)
 	local hit = ray.Origin + ray.Direction * t
 	local lp = cf:PointToObjectSpace(hit)
 	local limit = size / 2 - 3
-	return hit, math.abs(lp.X) <= limit and math.abs(lp.Z) <= limit
+	return hit, lp.X ^ 2 + lp.Z ^ 2 <= limit ^ 2 -- plot berbentuk lingkaran
 end
 
 tryPlaceAt = function(ray: Ray?, uid: string?): boolean
@@ -1600,14 +1684,18 @@ local function setPrimary(text: string, color: Color3)
 	primaryBtn.BackgroundColor3 = color
 end
 
+local refreshItemDetail -- didefinisikan di bagian item (tab Inventory)
 local function refreshDetail()
 	if tab == "Inventory" then
-		-- Kerangka tab item: belum ada sistem item, jadi tombol dinonaktifkan
 		content.Visible = false
-		detailEmpty.Visible = true
-		detailEmpty.Text = "Detail Item\n\nBelum ada item.\nItem dari event dan hadiah\nakan muncul di sini."
 		setPreview(nil)
+		refreshItemDetail()
 		return
+	end
+	-- sembunyikan panel detail item (dan popup teleport) di tab selain Item
+	local itemPanel = detail:FindFirstChild("ItemContent")
+	if itemPanel then
+		itemPanel.Visible = false
 	end
 	detailEmpty.Text = "Detail Monster\n\nPilih monster di daftar\nuntuk melihat detailnya.\n\nSeret ke slot Equip / Hotbar,\natau tekan Equip."
 	local uid = selectedUid
@@ -1668,6 +1756,410 @@ selectUid = function(uid: string?)
 	end
 	refreshDetail()
 end
+
+---------------------------------------------------------------------
+-- Tab INVENTORY: kartu item, detail item, teleport picker, pil buff
+-- Seluruh blok dibungkus fungsi buildItemTab supaya variabel lokalnya
+-- tidak menambah register script utama (batas Luau 200 lokal per fungsi;
+-- script pernah gagal jalan total karena melebihi batas ini).
+---------------------------------------------------------------------
+local refreshItemCards -- dipakai setTab di bawah
+
+local function buildItemTab()
+local itemSlots = {}      -- [key] = { Button, Count, Time, Selected }
+local itemCount = 0
+local selectItem -- forward
+local openTeleportPicker, closeTeleportPicker -- forward (popup teleport)
+
+-- Panel detail item (di panel Detail, kanan)
+local itemContent = Instance.new("Frame")
+itemContent.Name = "ItemContent"
+itemContent.BackgroundTransparency = 1
+itemContent.Size = UDim2.fromScale(1, 1)
+itemContent.Visible = false
+itemContent.Parent = detail
+
+local itemIcon = ink(itemContent, {
+	Text = "❓", TextSize = 62, AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 72), NoStroke = true,
+})
+local itemName = ink(itemContent, {
+	Text = "", TextSize = 21, AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(10, 92), Size = UDim2.new(1, -20, 0, 26),
+})
+fitText(itemName, 21)
+local itemKindFrame = Instance.new("Frame")
+itemKindFrame.Name = "Kind"
+itemKindFrame.AnchorPoint = Vector2.new(0.5, 0)
+itemKindFrame.Position = UDim2.new(0.5, 0, 0, 122)
+itemKindFrame.Size = UDim2.fromOffset(130, 24)
+itemKindFrame.BackgroundColor3 = C.Gray
+itemKindFrame.BorderSizePixel = 0
+itemKindFrame.Parent = itemContent
+UIStyle.corner(itemKindFrame, 8)
+UIStyle.outline(itemKindFrame, 2)
+local itemKindLabel = UIStyle.label(itemKindFrame, {
+	Text = "", TextSize = 13, AlignX = Enum.TextXAlignment.Center,
+})
+local itemCountLine = ink(itemContent, {
+	Text = "", TextSize = 15, AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(10, 152), Size = UDim2.new(1, -20, 0, 20),
+})
+local itemDesc = ink(itemContent, {
+	Text = "", TextSize = 14, AlignX = Enum.TextXAlignment.Center, Wrap = true,
+	Position = UDim2.fromOffset(14, 178), Size = UDim2.new(1, -28, 0, 118),
+})
+local itemTime = ink(itemContent, {
+	Text = "", TextSize = 16, AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(10, 300), Size = UDim2.new(1, -20, 0, 22), Color = Color3.fromRGB(20, 130, 40),
+})
+local useBtn = UIStyle.button(itemContent, {
+	Name = "Use", Text = "Pakai", Position = UDim2.new(0.5, -80, 1, -64), Size = UDim2.fromOffset(160, 50),
+	Color = C.Green, TextSize = 18, Radius = 14,
+})
+fitText(useBtn, 18)
+
+-- Kartu item (grid di invScroll)
+local function createItemCard(key: string, def, order: number)
+	local b = Instance.new("TextButton")
+	b.Name = key
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.BackgroundColor3 = WHITE
+	b.BorderSizePixel = 0
+	b.LayoutOrder = order
+	UIStyle.corner(b, 12)
+	UIStyle.outline(b, 3, C.Gray)
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new(WHITE, Color3.fromRGB(228, 231, 240))
+	grad.Rotation = 90
+	grad.Parent = b
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
+
+	if def.Image then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Image = def.Image
+		img.ScaleType = Enum.ScaleType.Fit
+		img.AnchorPoint = Vector2.new(0.5, 0)
+		img.Position = UDim2.new(0.5, 0, 0, 2)
+		img.Size = UDim2.new(1, -8, 1, -26)
+		img.ZIndex = 5
+		img.Parent = b
+	end
+	UIStyle.label(b, {
+		Text = not def.Image and (def.Icon or "❓") or "", TextSize = 54, AlignX = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 1, -30), ZIndex = 5, NoStroke = true, Color = C.Ink,
+	})
+	local nameL = UIStyle.label(b, {
+		Text = def.Label, TextSize = 14, Color = C.Ink, AlignX = Enum.TextXAlignment.Center,
+		Position = UDim2.new(0, 4, 1, -22), Size = UDim2.new(1, -8, 0, 18), ZIndex = 6, NoStroke = true,
+	})
+	fitText(nameL, 14)
+	local countL = UIStyle.label(b, {
+		Text = "", TextSize = 14, AlignX = Enum.TextXAlignment.Right,
+		Position = UDim2.new(1, -32, 0, 4), Size = UDim2.fromOffset(28, 16), ZIndex = 6,
+	})
+	local timeL = UIStyle.label(b, {
+		Text = "", TextSize = 14, Color = Color3.fromRGB(20, 130, 40), AlignX = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(60, 16), ZIndex = 6,
+	})
+	local selected = Instance.new("Frame")
+	selected.Name = "Selected"
+	selected.Size = UDim2.fromScale(1, 1)
+	selected.BackgroundTransparency = 1
+	selected.Visible = false
+	selected.ZIndex = 9
+	selected.Parent = b
+	UIStyle.corner(selected, 12)
+	UIStyle.outline(selected, 4, WHITE)
+
+	local slot = { Key = key, Button = b, Count = countL, Time = timeL, Selected = selected }
+	b.MouseEnter:Connect(function()
+		TweenService:Create(scale, FAST, { Scale = 1.05 }):Play()
+		showTip(def.Label)
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(scale, FAST, { Scale = 1 }):Play()
+		hideTip()
+	end)
+	b.Activated:Connect(function()
+		selectItem(key)
+	end)
+	b.Parent = invScroll
+	itemSlots[key] = slot
+	return slot
+end
+
+refreshItemCards = function()
+	itemCount = 0
+	for order, key in ItemConfig.Order do
+		local def = ItemConfig.MutationItems[key] or ItemConfig.Items[key]
+		if def then
+			local n = itemOwned(key)
+			local slot = itemSlots[key]
+			if n > 0 then
+				itemCount += 1
+				if not slot then
+					slot = createItemCard(key, def, order)
+				end
+				slot.Button.Visible = true
+				slot.Count.Text = n > 1 and ("x%d"):format(n) or ""
+				slot.Selected.Visible = selectedItem == key
+			elseif slot then
+				slot.Button.Visible = false
+				slot.Selected.Visible = false
+			end
+		end
+	end
+	if tab == "Inventory" then
+		emptyLabel.Visible = itemCount == 0
+	end
+	if selectedItem and itemOwned(selectedItem) <= 0 then
+		selectedItem = nil
+	end
+end
+
+selectItem = function(key: string?)
+	if selectedItem == key then
+		return
+	end
+	selectedItem = key
+	refreshItemCards()
+	refreshItemDetail()
+end
+
+refreshItemDetail = function()
+	local key = selectedItem
+	local def = key and (ItemConfig.MutationItems[key] or ItemConfig.Items[key]) or nil
+	if not def then
+		itemContent.Visible = false
+		detailEmpty.Visible = true
+		detailEmpty.Text = "Detail Item\n\nPilih item di daftar\nuntuk melihat detailnya."
+		return
+	end
+	detailEmpty.Visible = false
+	itemContent.Visible = true
+	itemIcon.Text = not def.Image and (def.Icon or "❓") or ""
+	local img = itemIcon:FindFirstChild("ItemImage")
+	if not img then
+		img = Instance.new("ImageLabel")
+		img.Name = "ItemImage"
+		img.BackgroundTransparency = 1
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Position = UDim2.fromOffset(0, -12)
+		img.Size = UDim2.new(1, 0, 1, 14)
+		img.ZIndex = itemIcon.ZIndex + 1
+		img.Parent = itemIcon
+	end
+	img.Image = def.Image or ""
+	itemName.Text = def.Label
+	local isMutation = ItemConfig.MutationItems[key] ~= nil
+	itemKindLabel.Text = isMutation and "PASIF" or (def.Kind == "Buff" and "BUFF" or def.Kind == "Teleport" and "TELEPORT" or "EVENT")
+	itemKindFrame.BackgroundColor3 = isMutation and C.Purple
+		or (def.Kind == "Buff" and C.Green or def.Kind == "Teleport" and C.Cyan or C.Orange)
+	itemCountLine.Text = ("Dimiliki: %d"):format(itemOwned(key))
+	local info = def.Detail or def.Desc
+	if isMutation then
+		info ..= "\n\nAktif otomatis selama dimiliki."
+	elseif def.Kind == "Buff" then
+		info ..= ("\n\nDurasi: %d menit. Pakai lagi untuk menambah waktu."):format(def.Duration // 60)
+	elseif def.Kind == "Teleport" then
+		info ..= "\n\nTidak habis dipakai."
+	else
+		info ..= "\n\nHabis setelah dipakai."
+	end
+	itemDesc.Text = info
+	local ends = buffEnds(key)
+	itemTime.Visible = ends > os.time()
+	if itemTime.Visible then
+		itemTime.Text = "Aktif: " .. fmtTimeLeft(ends - os.time())
+	end
+	if isMutation then
+		useBtn.Visible = false
+	elseif def.Kind == "Teleport" then
+		useBtn.Visible = true
+		useBtn.Text = "Pilih Tujuan"
+		useBtn.BackgroundColor3 = C.Cyan
+	elseif def.Kind == "Event" then
+		useBtn.Visible = true
+		useBtn.Text = "Pakai"
+		useBtn.BackgroundColor3 = C.Orange
+	else
+		useBtn.Visible = true
+		useBtn.Text = "Pakai"
+		useBtn.BackgroundColor3 = C.Green
+	end
+end
+
+useBtn.Activated:Connect(function()
+	local key = selectedItem
+	if not key then
+		return
+	end
+	local def = ItemConfig.Items[key]
+	if not def or itemOwned(key) <= 0 then
+		return
+	end
+	if def.Kind == "Teleport" then
+		openTeleportPicker()
+	elseif def.Kind == "Event" then
+		confirm(("Pakai %s?\n%s"):format(def.Label, def.Desc), function()
+			itemAction:FireServer("Use", key)
+		end)
+	else
+		itemAction:FireServer("Use", key)
+	end
+end)
+
+-- Popup pilih tujuan teleport (Emptiness Nail)
+local tpCatcher = Instance.new("TextButton")
+tpCatcher.Name = "TeleportCatcher"
+tpCatcher.Text = ""
+tpCatcher.AutoButtonColor = false
+tpCatcher.BackgroundTransparency = 1
+tpCatcher.Size = UDim2.fromScale(1, 1)
+tpCatcher.Visible = false
+tpCatcher.ZIndex = 40
+tpCatcher.Parent = root
+
+local biomeNames = {}
+for name in MonsterConfig.Biomes do
+	table.insert(biomeNames, name)
+end
+table.sort(biomeNames)
+local tpRows = math.ceil(#biomeNames / 2)
+local tpPopup = UIStyle.panel(root, {
+	Name = "TeleportPopup",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(340, 96 + tpRows * 54),
+	Visible = false,
+	ZIndex = 41,
+})
+ink(tpPopup, {
+	Text = "Emptiness Nail — Pilih Tujuan", TextSize = 18, AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(10, 12), Size = UDim2.new(1, -20, 0, 24), ZIndex = 42,
+})
+for i, name in biomeNames do
+	local col, row = (i - 1) % 2, (i - 1) // 2
+	local btn = UIStyle.button(tpPopup, {
+		Text = name, Position = UDim2.fromOffset(16 + col * 160, 46 + row * 54), Size = UDim2.fromOffset(148, 44),
+		Color = C.Blue, TextSize = 16, ZIndex = 42,
+	})
+	fitText(btn, 16)
+	btn.Activated:Connect(function()
+		closeTeleportPicker()
+		itemAction:FireServer("Teleport", "EmptinessNail", name)
+	end)
+end
+closeTeleportPicker = function()
+	tpPopup.Visible = false
+	tpCatcher.Visible = false
+end
+openTeleportPicker = function()
+	tpPopup.Visible = true
+	tpCatcher.Visible = true
+end
+tpCatcher.Activated:Connect(closeTeleportPicker)
+
+-- Pil buff aktif (HUD kanan atas) + timer event mutasi
+local buffPills = Instance.new("Frame")
+buffPills.Name = "BuffPills"
+buffPills.AnchorPoint = Vector2.new(1, 0)
+buffPills.Position = UDim2.new(1, -10, 0, 10)
+buffPills.Size = UDim2.fromOffset(230, 400)
+buffPills.BackgroundTransparency = 1
+buffPills.Parent = gui
+local pillsLayout = Instance.new("UIListLayout")
+pillsLayout.Padding = UDim.new(0, 6)
+pillsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+pillsLayout.Parent = buffPills
+
+local eventPill = UIStyle.pill(buffPills, {
+	Name = "EventPill", Size = UDim2.fromOffset(230, 36), Text = "", Color = C.Purple,
+})
+eventPill.Root.LayoutOrder = 0
+eventPill.Root.Visible = false
+local buffPillRecs = {}
+local pillOrder = 1
+for key, def in ItemConfig.Items do
+	if def.Kind == "Buff" then
+		local rec = UIStyle.pill(buffPills, {
+			Name = "Buff_" .. key, Size = UDim2.fromOffset(230, 36), Text = "", Color = C.Dark,
+		})
+		rec.Root.LayoutOrder = pillOrder
+		pillOrder += 1
+		rec.Root.Visible = false
+		buffPillRecs[key] = rec
+	end
+end
+
+local function updateItemTimers()
+	local now = os.time()
+	for key, rec in buffPillRecs do
+		local def = ItemConfig.Items[key]
+		local ends = buffEnds(key)
+		if ends > now then
+			rec.Root.Visible = true
+			rec.Label.Text = ("%s %s  %s"):format(def.Icon or "✨", def.Label, fmtTimeLeft(ends - now))
+		else
+			rec.Root.Visible = false
+		end
+	end
+	local evEnds = workspace:GetAttribute("MutationEvent_Ends")
+	if type(evEnds) == "number" then
+		local left = evEnds - workspace:GetServerTimeNow()
+		if left > 0 then
+			eventPill.Root.Visible = true
+			eventPill.Label.Text = ("🌈 EVENT MUTASI  %s"):format(fmtTimeLeft(left))
+		else
+			eventPill.Root.Visible = false
+		end
+	end
+	-- countdown di kartu item & panel detail (hanya saat tab Inventory terlihat)
+	if root.Visible and tab == "Inventory" then
+		for key, slot in itemSlots do
+			local def = ItemConfig.Items[key]
+			if def and def.Kind == "Buff" then
+				local ends = buffEnds(key)
+				slot.Time.Visible = ends > now
+				if ends > now then
+					slot.Time.Text = fmtTimeLeft(ends - now)
+				end
+			end
+		end
+		local key = selectedItem
+		local def = key and ItemConfig.Items[key] or nil
+		if def and def.Kind == "Buff" then
+			local ends = buffEnds(key)
+			itemTime.Visible = ends > now
+			if ends > now then
+				itemTime.Text = "Aktif: " .. fmtTimeLeft(ends - now)
+				end
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		updateItemTimers()
+	end
+end)
+
+-- Item bertambah/berkurang -> perbarui daftar
+for _, key in ItemConfig.Order do
+	player:GetAttributeChangedSignal("Item_" .. key):Connect(function()
+		if root.Visible and tab == "Inventory" then
+			refreshItemCards()
+			refreshItemDetail()
+		end
+	end)
+end
+end -- buildItemTab
+
+buildItemTab()
 
 primaryBtn.Activated:Connect(function()
 	local uid = selectedUid
@@ -1849,6 +2341,7 @@ local function applyTabLayout()
 	filterBtn.Visible = isMonster
 	dirBtn.Visible = isMonster
 	modeHint.Visible = isMonster
+	window.SearchBox.Visible = isMonster
 	monsterBar.Visible = isMonster
 	plotBar.Visible = isPlot
 	scroll.Visible = not isInv
@@ -1888,6 +2381,9 @@ render = function()
 	end
 
 	applyTabLayout()
+	if tab == "Inventory" then
+		refreshItemCards() -- daftar item dibaca dari attribute "Item_<key>" pemain
+	end
 
 	-- Daftar yang ditampilkan menurut tab
 	local source = items
@@ -1929,7 +2425,19 @@ render = function()
 	end
 
 	-- Teks kosong
-	local showEmpty = (tab == "Inventory") or #lastShown == 0
+	local hasItem = false
+	for _, key in ItemConfig.Order do
+		if (player:GetAttribute("Item_" .. key) or 0) > 0 then
+			hasItem = true
+			break
+		end
+	end
+	local showEmpty
+	if tab == "Inventory" then
+		showEmpty = not hasItem
+	else
+		showEmpty = #lastShown == 0
+	end
 	emptyLabel.Visible = showEmpty
 	if tab == "Inventory" then
 		emptyLabel.Text = "Belum ada item.\nItem dari event dan hadiah akan muncul di sini."
@@ -1939,7 +2447,8 @@ render = function()
 		elseif #items == 0 then
 			emptyLabel.Text = "Backpack kosong.\nKalahkan monster liar untuk merekrutnya!"
 		else
-			emptyLabel.Text = "Tidak ada monster dengan filter ini.\nUbah filter untuk melihat yang lain."
+			emptyLabel.Text = filterState.Search ~= "" and "Monster tidak ditemukan.\nCek ejaan nama atau ubah filter."
+				or "Tidak ada monster dengan filter ini.\nUbah filter untuk melihat yang lain."
 		end
 	end
 

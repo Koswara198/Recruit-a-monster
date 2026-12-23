@@ -21,6 +21,7 @@ local MonsterConfig = require(Shared:WaitForChild("MonsterConfig"))
 local PetStats = require(Shared:WaitForChild("PetStats"))
 local PetFilter = require(Shared:WaitForChild("PetFilter"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
+local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
 -- Rarity ke-3 (Rare) ke atas meminta konfirmasi saat dijual satuan
@@ -50,24 +51,31 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 ---------------------------------------------------------------------
--- Tombol pembuka (kolom kiri, di bawah Skill Tree)
+-- Tombol pembuka (baris di Sidebar, di bawah Skill Tree)
 ---------------------------------------------------------------------
-local openBtn = UIStyle.button(gui, {
+local petRow = Sidebar.row({
 	Name = "OpenPlotPets",
-	Position = UDim2.fromOffset(16, 378),
-	Size = UDim2.fromOffset(250, 38),
+	LayoutOrder = Sidebar.Order.PlotPet,
+	Button = true,
 	Color = C.Green,
-	TextSize = 17,
+	Icon = { Text = "🐾" },
+	Text = "",
+	TextSize = 16,
+	Tip = "",
 })
+local openBtn = petRow.Root
 
 local function refreshOpenBtn()
 	local count = player:GetAttribute("PlotPetCount") or 0
 	local cap = player:GetAttribute("PlotPetCapacity") or 0
+	local txt
 	if UserInputService.KeyboardEnabled then
-		openBtn.Text = ("Plot Pet: %d / %d  [P]"):format(count, cap)
+		txt = ("Plot Pet: %d / %d  [P]"):format(count, cap)
 	else
-		openBtn.Text = ("Plot Pet %d/%d"):format(count, cap) -- ringkas untuk tombol layar sentuh
+		txt = ("Plot Pet %d/%d"):format(count, cap) -- ringkas untuk tombol layar sentuh
 	end
+	petRow.Label.Text = txt
+	petRow.SetTip(txt)
 end
 player:GetAttributeChangedSignal("PlotPetCount"):Connect(refreshOpenBtn)
 player:GetAttributeChangedSignal("PlotPetCapacity"):Connect(refreshOpenBtn)
