@@ -38,13 +38,24 @@ gui.Parent = player:WaitForChild("PlayerGui")
 ---------------------------------------------------------------------
 local openBtn = UIStyle.button(gui, {
 	Name = "RebirthOpen",
-	Text = "🔄 Rebirth",
+	Text = "       Rebirth",
 	Color = C.Orange,
 	TextSize = 20,
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -14, 0.5, 0),
 	Size = UDim2.fromOffset(150, 50),
 })
+
+local rebirthIcon = Instance.new("ImageLabel")
+rebirthIcon.Name = "Icon"
+rebirthIcon.BackgroundTransparency = 1
+rebirthIcon.AnchorPoint = Vector2.new(0, 0.5)
+rebirthIcon.Position = UDim2.new(0, 6, 0.5, 0)
+rebirthIcon.Size = UDim2.fromOffset(44, 44)
+rebirthIcon.ScaleType = Enum.ScaleType.Fit
+rebirthIcon.Image = "rbxassetid://124324773171962"
+rebirthIcon.ZIndex = 4
+rebirthIcon.Parent = openBtn
 
 -- Lencana "!" muncul saat Gold sudah cukup untuk Rebirth
 local badge = Instance.new("Frame")

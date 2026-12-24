@@ -66,7 +66,7 @@ local shopRow = Sidebar.row({
 	LayoutOrder = Sidebar.Order.Shop,
 	Button = true,
 	Color = C.Orange,
-	Icon = { Text = "🛒" },
+	Icon = { Image = "rbxassetid://70707043167038" },
 	Text = "Shop",
 	TextSize = 17,
 	Tip = "Shop",
