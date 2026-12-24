@@ -120,6 +120,12 @@ local function buildPools()
 	end
 end
 
+
+local function isAllowedBiome(id, b)
+	local m = MonsterConfig.Monsters[id]
+	return m and type(m.Biomes) == "table" and table.find(m.Biomes, b) ~= nil
+end
+-- BiomeWhitelistGuard
 local function rollMonster(biomeName: string): string
 	local pool = pools[biomeName]
 	local total = 0
@@ -168,6 +174,7 @@ end
 local function spawnMonsterAt(monsterId: string, tierName: string, biomeName: string, pos: Vector3, slot: any?, fallbackY: number?): Model
 	local biome = MonsterConfig.Biomes[biomeName]
 	local cfg = MonsterConfig.Monsters[monsterId]
+	if not cfg or not isAllowedBiome(monsterId, biomeName) then error("[MonsterService] Blocked " .. tostring(monsterId) .. " in " .. tostring(biomeName)) end
 	local tier = MonsterConfig.Tiers[tierName]
 	local stats = MonsterConfig.GetWildStats(monsterId, biome.Difficulty, tierName, biomeName)
 	local model = MonsterFactory.Build(monsterId, tierName, stats)
