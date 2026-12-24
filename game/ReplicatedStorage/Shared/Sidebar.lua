@@ -41,21 +41,6 @@ local rows = {}
 ---------------------------------------------------------------------
 -- Ikon (koin & berlian digambar seperti di UIStyle.pill; lainnya emoji)
 ---------------------------------------------------------------------
-local function coinIcon(zone: Instance, d: number)
-	local coin = Instance.new("Frame")
-	coin.Name = "Coin"
-	coin.AnchorPoint = Vector2.new(0.5, 0.5)
-	coin.Position = UDim2.fromScale(0.5, 0.5)
-	coin.Size = UDim2.fromOffset(d, d)
-	coin.BackgroundColor3 = C.Yellow
-	coin.BorderSizePixel = 0
-	coin.Parent = zone
-	UIStyle.corner(coin, 1000)
-	UIStyle.outline(coin, 2.5)
-	UIStyle.shade(coin)
-	UIStyle.label(coin, { Text = "G", TextSize = 16, AlignX = Enum.TextXAlignment.Center, Stroke = 2 })
-end
-
 local function gemIcon(zone: Instance, d: number)
 	local holder = Instance.new("Frame")
 	holder.Name = "Gem"
@@ -95,9 +80,23 @@ local function emojiIcon(zone: Instance, spec, d: number)
 	})
 end
 
+local function imageIcon(zone: Instance, image: string, d: number)
+	local img = Instance.new("ImageLabel")
+	img.Name = "Icon"
+	img.BackgroundTransparency = 1
+	img.AnchorPoint = Vector2.new(0.5, 0.5)
+	img.Position = UDim2.fromScale(0.5, 0.5)
+	img.Size = UDim2.fromOffset(d, d)
+	img.ScaleType = Enum.ScaleType.Fit
+	img.Image = image
+	img.Parent = zone
+end
+
 local function buildIcon(zone: Instance, spec, h: number)
-	if spec == "coin" then
-		coinIcon(zone, h - 10)
+	if type(spec) == "table" and spec.Image then
+		imageIcon(zone, spec.Image, h - 2)
+	elseif spec == "coin" then
+		imageIcon(zone, "rbxassetid://77997161798846", h - 2)
 	elseif spec == "gem" then
 		gemIcon(zone, h - 10)
 	elseif type(spec) == "table" then
