@@ -10,7 +10,7 @@ local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local goldSecRow = Sidebar.row({
 	Name = "GoldPerSecond",
 	LayoutOrder = Sidebar.Order.GoldPerSec,
-	Icon = { Text = "💰" },
+	Icon = { Image = "rbxassetid://77997161798846" },
 	Text = "",
 	TextSize = 16,
 	TextColor = UIStyle.Colors.Yellow,

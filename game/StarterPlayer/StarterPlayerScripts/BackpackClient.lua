@@ -158,7 +158,7 @@ local openRow = Sidebar.row({
 	LayoutOrder = Sidebar.Order.Backpack,
 	Button = true,
 	Color = C.Blue,
-	Icon = { Text = "🎒" },
+	Icon = { Image = "rbxassetid://89883901514922" },
 	Text = "",
 	TextSize = 17,
 	Tip = "",
