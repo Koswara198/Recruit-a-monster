@@ -210,6 +210,19 @@ function resolveOffer(player: Player, offer, accept: boolean)
 		notifyRemote:FireClient(player, "Monster dilepaskan.", false)
 	end
 	activateNext(player)
+	local questMod = script.Parent:FindFirstChild("QuestService")
+	if questMod and questMod:IsA("ModuleScript") then
+		local ok, qs = pcall(require, questMod)
+		if ok and qs and qs.RecordProgress then
+			qs.RecordProgress(player, "Recruit", 1)
+			local isBoss = entry.Tier == "MiniBoss" or entry.Tier == "WorldBoss" or entry.Tier == "Boss"
+			if isBoss then
+				qs.RecordProgress(player, "DefeatBoss", 1)
+			else
+				qs.RecordProgress(player, "Defeat", 1)
+			end
+		end
+	end
 end
 
 local function onWildDied(entry)

@@ -760,6 +760,13 @@ function ArmyService.Equip(player: Player, uid: any): (boolean, string?)
 	table.insert(data.Army, uid)
 	spawnUnit(group, uid, owned.Id, owned.Size, owned.Mutation)
 	pushSync(player)
+	local questMod = script.Parent:FindFirstChild("QuestService")
+	if questMod and questMod:IsA("ModuleScript") then
+		local ok, qs = pcall(require, questMod)
+		if ok and qs and qs.RecordProgress then
+			qs.RecordProgress(player, "EquipPet", 1)
+		end
+		end
 	return true
 end
 
