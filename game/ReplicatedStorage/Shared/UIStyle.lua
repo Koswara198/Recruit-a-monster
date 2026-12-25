@@ -23,13 +23,13 @@ UIStyle.Colors = {
 	Orange = Color3.fromRGB(255, 150, 30),
 	Green = Color3.fromRGB(110, 230, 40),
 	Red = Color3.fromRGB(253, 39, 38),
-	Gray = Color3.fromRGB(215, 218, 228),
+	Gray = Color3.fromRGB(104, 112, 170),
 	Purple = Color3.fromRGB(155, 90, 255),
 	Yellow = Color3.fromRGB(255, 210, 55),
 	Cyan = Color3.fromRGB(70, 215, 255), -- warna Diamond
 	Dark = Color3.fromRGB(40, 46, 110),
-	Panel = Color3.fromRGB(255, 255, 255),
-	Ink = Color3.fromRGB(70, 76, 108), -- teks gelap di atas panel putih
+	Panel = Color3.fromRGB(30, 34, 84),
+	Ink = Color3.fromRGB(214, 220, 250), -- teks terang di atas panel gelap
 }
 
 -- Tekstur dari kit Studded UI

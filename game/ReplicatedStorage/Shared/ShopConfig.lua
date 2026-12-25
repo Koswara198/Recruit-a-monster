@@ -68,4 +68,21 @@ ShopConfig.LuckyDay = {
 
 ShopConfig.SecretPlus = { Secret = true, Abyss = true } -- rarity untuk pass Secret+ Recruit
 
+-- ICON SHOP: isi dengan "rbxassetid://..." . Kosong = tampil placeholder.
+ShopConfig.Icons = {
+	VoidScroll = "", PremiumScroll = "",
+	GoldX3 = "", DiamondX2 = "", RecruitX2 = "", SecretRecruitX2 = "", MutationX2 = "",
+	UnlimitedSprint = "", ArmySlots3 = "", UnlimitedStorage = "", VIP = "",
+	Luck2 = "", Luck5 = "", Luck10 = "", Omni = "",
+	WeatherRain = "", WeatherSnow = "", WeatherStorm = "", UniverseSeed = "",
+}
+
+-- Recruit Scroll (BARU TAMPILAN: belum ada sistem beli/gacha). Monsters = isi banner.
+ShopConfig.RecruitScrolls = {
+	{ Key = "VoidScroll", Name = "Void Recruit Scroll", Color = "Purple", Amounts = { 1, 3, 10 },
+		Monsters = { { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" } } },
+	{ Key = "PremiumScroll", Name = "Premium Recruit Scroll", Color = "Orange", Amounts = { 1, 3, 10 },
+		Monsters = { { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" } } },
+}
+
 return ShopConfig

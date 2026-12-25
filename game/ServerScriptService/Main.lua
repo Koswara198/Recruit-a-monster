@@ -37,6 +37,7 @@ local PlotPetService = require(Services.PlotPetService)
 local PetSellService = require(Services.PetSellService)
 local ShopService = require(Services.ShopService)
 local RebirthService = require(Services.RebirthService)
+local QuestService = require(Services.QuestService)
 
 DataService.Init()
 ItemService.Init() -- sebelum service yang membaca efek item/buff
