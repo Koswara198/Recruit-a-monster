@@ -1,5 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local gui = script.Parent
@@ -7,6 +9,10 @@ local holder = gui:WaitForChild("QuestIconHolder", 5)
 local badge = holder and holder:WaitForChild("UnreadBadge", 5)
 local badgeText = badge and badge:FindFirstChildOfClass("TextLabel")
 local panel = gui:WaitForChild("QuestPanel", 5)
+local header = panel and panel:WaitForChild("QuestHeader", 5)
+local timerLbl = header and header:FindFirstChild("ResetTimerLabel")
+local closeBtn = header and header:FindFirstChild("CloseBtn")
+local toastLbl = panel and panel:FindFirstChild("ClaimToast")
 local scroll = panel and panel:WaitForChild("QuestScroll", 5)
 local streakBtn = panel and panel:WaitForChild("StreakClaimBtn", 5)
 local uiScale = panel and panel:FindFirstChildOfClass("UIScale")
@@ -16,19 +22,84 @@ local syncRemote = remotes and remotes:WaitForChild("QuestSync", 5)
 local claimRemote = remotes and remotes:WaitForChild("QuestClaimRequest", 5)
 local claimStreakRemote = remotes and remotes:WaitForChild("QuestClaimStreakRequest", 5)
 
-local function updateResponsiveScale()
+local function updateResponsiveLayout()
+	if not panel or not uiScale then return end
 	local cam = workspace.CurrentCamera
-	if not cam or not uiScale then return end
-	local vp = cam.ViewportSize
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	if vp.X < 650 then
-		uiScale.Scale = 0.85
+		-- Compact mobile layout: stays left/upper-safe, never touching bottom-right Jump/Att/Sprint
+		uiScale.Scale = 0.82
+		panel.AnchorPoint = Vector2.new(0, 0)
+		panel.Position = UDim2.new(0, 10, 0, 64)
+		panel.Size = UDim2.new(0, 270, 0, math.clamp(vp.Y * 0.44, 155, 205))
 	else
 		uiScale.Scale = 1
+		panel.AnchorPoint = Vector2.new(0, 0)
+		panel.Position = UDim2.new(0, 14, 0, 76)
+		panel.Size = UDim2.new(0, 310, 0, 230)
 	end
 end
 
-updateResponsiveScale()
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(updateResponsiveScale)
+updateResponsiveLayout()
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(updateResponsiveLayout)
+
+if closeBtn and closeBtn:IsA("GuiButton") and panel then
+	closeBtn.MouseButton1Click:Connect(function()
+		panel.Visible = false
+	end)
+end
+
+local toastToken = 0
+local function showToast(msg: string)
+	if not toastLbl or not toastLbl:IsA("TextLabel") then return end
+	toastToken += 1
+	local myToken = toastToken
+	toastLbl.Text = msg
+	toastLbl.Visible = true
+	toastLbl.BackgroundTransparency = 0.15
+	toastLbl.TextTransparency = 0
+	task.delay(2.2, function()
+		if toastToken ~= myToken then return end
+		local tw = TweenService:Create(toastLbl, TweenInfo.new(0.35), {
+			BackgroundTransparency = 1,
+			TextTransparency = 1,
+		})
+		tw:Play()
+		tw.Completed:Connect(function()
+			if toastToken == myToken then
+				toastLbl.Visible = false
+			end
+		end)
+	end)
+end
+
+local function formatTimers()
+	if not timerLbl or not timerLbl:IsA("TextLabel") then return end
+	local now = os.time()
+	local daySec = 86400
+	local weekSec = 7 * daySec
+	local remDay = daySec - (now % daySec)
+	local remWeek = weekSec - (now % weekSec)
+
+	local dh = math.floor(remDay / 3600)
+	local dm = math.floor((remDay % 3600) / 60)
+	local ds = remDay % 60
+
+	local wd = math.floor(remWeek / daySec)
+	local wh = math.floor((remWeek % daySec) / 3600)
+
+	timerLbl.Text = string.format("Daily %02d:%02d:%02d | Weekly %dd %dh", dh, dm, ds, wd, wh)
+end
+
+local accum = 0
+RunService.Heartbeat:Connect(function(dt)
+	accum += dt
+	if accum >= 1 then
+		accum = 0
+		formatTimers()
+	end
+end)
+formatTimers()
 
 local function clearList()
 	if not scroll then return end
@@ -41,19 +112,23 @@ end
 
 local function addSectionHeader(text: string)
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, -6, 0, 20)
+	lbl.Size = UDim2.new(1, -6, 0, 18)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = text
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextColor3 = Color3.fromRGB(255, 214, 70)
 	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 12
+	lbl.TextSize = 11
 	lbl.Parent = scroll
 end
 
 local function addQuestRow(q)
+	local target = math.max(1, tonumber(q.target) or 1)
+	local progress = math.clamp(tonumber(q.progress) or 0, 0, target)
+	local ratio = progress / target
+
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, -6, 0, 48)
+	row.Size = UDim2.new(1, -6, 0, 54)
 	row.BackgroundColor3 = Color3.fromRGB(32, 37, 50)
 	row.BorderSizePixel = 0
 	row.Parent = scroll
@@ -64,31 +139,56 @@ local function addQuestRow(q)
 
 	local title = Instance.new("TextLabel")
 	title.Position = UDim2.fromOffset(8, 4)
-	title.Size = UDim2.new(1, -92, 0, 20)
+	title.Size = UDim2.new(1, -90, 0, 18)
 	title.BackgroundTransparency = 1
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	title.Font = Enum.Font.GothamSemibold
 	title.TextSize = 11
 	title.TextTruncate = Enum.TextTruncate.AtEnd
-	title.Text = string.format("%s (%d/%d)", q.title, q.progress, q.target)
+	title.Text = string.format("%s (%d/%d)", q.title, progress, target)
 	title.Parent = row
 
 	local sub = Instance.new("TextLabel")
-	sub.Position = UDim2.fromOffset(8, 24)
-	sub.Size = UDim2.new(1, -92, 0, 18)
+	sub.Position = UDim2.fromOffset(8, 21)
+	sub.Size = UDim2.new(1, -90, 0, 15)
 	sub.BackgroundTransparency = 1
 	sub.TextXAlignment = Enum.TextXAlignment.Left
 	sub.TextColor3 = Color3.fromRGB(185, 195, 215)
 	sub.Font = Enum.Font.Gotham
-	sub.TextSize = 10
+	sub.TextSize = 9
+	sub.TextTruncate = Enum.TextTruncate.AtEnd
 	sub.Text = q.rewardText
 	sub.Parent = row
+
+	-- Progress bar track + fill
+	local barBg = Instance.new("Frame")
+	barBg.Position = UDim2.fromOffset(8, 39)
+	barBg.Size = UDim2.new(1, -94, 0, 8)
+	barBg.BackgroundColor3 = Color3.fromRGB(18, 21, 30)
+	barBg.BorderSizePixel = 0
+	barBg.Parent = row
+
+	local barBgCorner = Instance.new("UICorner")
+	barBgCorner.CornerRadius = UDim.new(1, 0)
+	barBgCorner.Parent = barBg
+
+	local barFill = Instance.new("Frame")
+	barFill.Size = UDim2.new(ratio, 0, 1, 0)
+	barFill.BackgroundColor3 = if q.claimed then Color3.fromRGB(90, 110, 145)
+		elseif ratio >= 1 then Color3.fromRGB(48, 185, 105)
+		else Color3.fromRGB(80, 155, 245)
+	barFill.BorderSizePixel = 0
+	barFill.Parent = barBg
+
+	local barFillCorner = Instance.new("UICorner")
+	barFillCorner.CornerRadius = UDim.new(1, 0)
+	barFillCorner.Parent = barFill
 
 	local btn = Instance.new("TextButton")
 	btn.AnchorPoint = Vector2.new(1, 0.5)
 	btn.Position = UDim2.new(1, -6, 0.5, 0)
-	btn.Size = UDim2.fromOffset(76, 30)
+	btn.Size = UDim2.fromOffset(74, 34)
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = 11
 	btn.Parent = row
@@ -101,12 +201,13 @@ local function addQuestRow(q)
 		btn.Text = "Claimed"
 		btn.BackgroundColor3 = Color3.fromRGB(60, 65, 78)
 		btn.Active = false
-	elseif q.progress >= q.target then
+	elseif progress >= target then
 		btn.Text = "Claim"
 		btn.BackgroundColor3 = Color3.fromRGB(48, 185, 105)
 		btn.MouseButton1Click:Connect(function()
 			if claimRemote then
 				claimRemote:FireServer(q.id)
+				showToast("Claimed: " .. tostring(q.rewardText))
 			end
 		end)
 	else
@@ -120,6 +221,7 @@ if streakBtn and streakBtn:IsA("TextButton") then
 	streakBtn.MouseButton1Click:Connect(function()
 		if claimStreakRemote then
 			claimStreakRemote:FireServer()
+			showToast("Daily Streak claimed!")
 		end
 	end)
 end
