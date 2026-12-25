@@ -461,7 +461,7 @@ local previewBox = Instance.new("Frame")
 previewBox.Name = "Preview"
 previewBox.Position = UDim2.fromOffset(12, 78)
 previewBox.Size = UDim2.fromOffset(248, 160)
-previewBox.BackgroundColor3 = WHITE
+previewBox.BackgroundColor3 = Color3.fromRGB(48, 55, 120)
 previewBox.BorderSizePixel = 0
 previewBox.ClipsDescendants = true
 previewBox.Parent = content
@@ -738,7 +738,8 @@ local function recenterPanel()
 	local us = root.Parent and root.Parent:FindFirstChildOfClass("UIScale")
 	local ps = us and us.Scale or 1
 	local spare = gui.AbsoluteSize.X - root.AbsoluteSize.X
-	local shift = math.clamp(spare / 2 - 8, 0, 90)
+	-- di tengah layar; geser ke kanan hanya sebesar yang perlu agar kolom HUD kiri tidak tertutup
+	local shift = math.clamp(230 - spare / 2, 0, math.clamp(spare / 2 - 8, 0, 90))
 	root.Position = UDim2.new(0.5, shift / ps, 0.5, 0)
 end
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(recenterPanel)
@@ -1825,13 +1826,13 @@ local function createItemCard(key: string, def, order: number)
 	b.Name = key
 	b.AutoButtonColor = false
 	b.Text = ""
-	b.BackgroundColor3 = WHITE
+	b.BackgroundColor3 = Color3.fromRGB(58, 66, 136)
 	b.BorderSizePixel = 0
 	b.LayoutOrder = order
 	UIStyle.corner(b, 12)
 	UIStyle.outline(b, 3, C.Gray)
 	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new(WHITE, Color3.fromRGB(228, 231, 240))
+	grad.Color = ColorSequence.new(WHITE, Color3.fromRGB(190, 195, 220))
 	grad.Rotation = 90
 	grad.Parent = b
 	local scale = Instance.new("UIScale")
@@ -2348,7 +2349,7 @@ local function applyTabLayout()
 	invScroll.Visible = isInv
 	local area = isMonster and LIST_MONSTER or LIST_FULL
 	listPanel.Position = UDim2.fromOffset(18, area.Y)
-	listPanel.Size = UDim2.fromOffset(654, area.H)
+	listPanel.Size = UDim2.fromOffset(654, tab == "Inventory" and 548 - area.Y - 18 or area.H)
 	for _, def in TAB_DEFS do
 		local b = tabButtons[def.Id]
 		local active = def.Id == tab
