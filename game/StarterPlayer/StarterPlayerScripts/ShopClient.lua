@@ -16,7 +16,6 @@ local UIStyle = require(Shared:WaitForChild("UIStyle"))
 local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
 
-local tab = ShopConfig.Tabs[1].Name
 local rows = {}   -- baris tab Server: { Def, Status }
 local prices = {} -- ["Pass:Key"] = harga asli dari Roblox
 local render      -- forward declaration
@@ -94,7 +93,7 @@ local panel = UIStyle.panel(gui, {
 	Name = "ShopPanel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(520, 460),
+	Size = UDim2.fromOffset(640, 500),
 	Visible = false,
 })
 
@@ -106,27 +105,9 @@ UIStyle.closeButton(panel, function()
 	setOpen(false)
 end)
 
-local tabColors = { Pass = C.Green, Server = C.Purple }
-local tabButtons = {}
-for i, t in ShopConfig.Tabs do
-	local b = UIStyle.button(panel, {
-		Name = "Tab_" .. t.Name,
-		Position = UDim2.fromOffset(14 + (i - 1) * 140, 56),
-		Size = UDim2.fromOffset(130, 34),
-		Color = C.Gray,
-		TextSize = 16,
-		Text = t.Label,
-	})
-	b.Activated:Connect(function()
-		tab = t.Name
-		render()
-	end)
-	tabButtons[t.Name] = b
-end
-
 local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.fromOffset(14, 102)
-list.Size = UDim2.new(1, -28, 1, -116)
+list.Position = UDim2.fromOffset(14, 58)
+list.Size = UDim2.new(1, -28, 1, -72)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 8
@@ -172,27 +153,94 @@ local function loadPrice(kind: string, def)
 end
 
 ---------------------------------------------------------------------
--- Baris item
+-- Kartu item
 ---------------------------------------------------------------------
-local function addRow(kind: string, def, order: number)
-	local row = UIStyle.tile(list, {
-		Name = def.Key,
-		Color = C[def.Color] or C.Gray,
-		Size = UDim2.new(1, -12, 0, 78),
-		LayoutOrder = order,
+local function iconBox(parent: Instance, image: string?, pos: UDim2, size: number): Frame
+	local box = Instance.new("Frame")
+	box.Name = "IconBox"
+	box.Position = pos
+	box.Size = UDim2.fromOffset(size, size)
+	box.BackgroundColor3 = UIStyle.Outline
+	box.BackgroundTransparency = 0.55
+	box.BorderSizePixel = 0
+	box.ZIndex = 3
+	box.Parent = parent
+	UIStyle.corner(box, 10)
+	if image and image ~= "" then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromScale(1, 1)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Image = image
+		img.ZIndex = 4
+		img.Parent = box
+	else
+		UIStyle.label(box, {
+			Text = "?", TextSize = math.floor(size * 0.5), AlignX = Enum.TextXAlignment.Center,
+			Size = UDim2.fromScale(1, 1), ZIndex = 4,
+		})
+	end
+	return box
+end
+
+local function header(text: string, order: number)
+	UIStyle.label(list, {
+		Text = text, TextSize = 22, Color = C.Yellow, AlignX = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, -12, 0, 28), LayoutOrder = order,
 	})
-	UIStyle.label(row, { Text = def.Name, TextSize = 19, Position = UDim2.fromOffset(12, 3), Size = UDim2.new(1, -140, 0, 24) })
-	UIStyle.label(row, {
-		Text = def.Desc, TextSize = 13, Wrap = true, AlignY = Enum.TextYAlignment.Top,
-		Position = UDim2.fromOffset(12, 27), Size = UDim2.new(1, -140, 0, 32),
+end
+
+local function addScroll(def, order: number)
+	local row = UIStyle.tile(list, {
+		Name = def.Key, Color = C[def.Color] or C.Purple,
+		Size = UDim2.new(1, -12, 0, 176), LayoutOrder = order,
+	})
+	UIStyle.label(row, { Text = def.Name, TextSize = 22, Color = C.Yellow, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 26) })
+	iconBox(row, ShopConfig.Icons[def.Key], UDim2.fromOffset(12, 50), 100)
+	for i, m in def.Monsters do
+		local slot = iconBox(row, m.Image, UDim2.new((i - 1) / 4, 124 - (i - 1) * 51.5, 0, 40), 70)
+		UIStyle.label(slot, {
+			Text = m.Chance, TextSize = 13, AlignX = Enum.TextXAlignment.Right,
+			Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, -4, 0, 16), ZIndex = 5,
+		})
+	end
+	for i, amount in def.Amounts do
+		local btn = UIStyle.button(row, {
+			Name = "Buy" .. amount,
+			Position = UDim2.new((i - 1) / 3, 124 - (i - 1) * 42.7, 0, 122),
+			Size = UDim2.new(1 / 3, -51, 0, 42),
+			Color = C.Green, TextSize = 15,
+			Text = ("x%d  •  R$ ?"):format(amount),
+		})
+		btn.Activated:Connect(function()
+			btn.Text = "Segera hadir"
+			task.delay(1.5, function()
+				if btn.Parent then
+					btn.Text = ("x%d  •  R$ ?"):format(amount)
+				end
+			end)
+		end)
+	end
+end
+
+local function addCard(parent: Instance, kind: string, def, order: number, height: number)
+	local card = UIStyle.tile(parent, {
+		Name = def.Key, Color = C[def.Color] or C.Gray,
+		Size = UDim2.new(1, -12, 0, height), LayoutOrder = order,
+	})
+	iconBox(card, ShopConfig.Icons[def.Key], UDim2.fromOffset(10, 10), 68)
+	UIStyle.label(card, { Text = def.Name, TextSize = 17, Position = UDim2.fromOffset(86, 6), Size = UDim2.new(1, -92, 0, 24) })
+	UIStyle.label(card, {
+		Text = def.Desc, TextSize = 12, Wrap = true, AlignY = Enum.TextYAlignment.Top,
+		Position = UDim2.fromOffset(86, 32), Size = UDim2.new(1, -92, 0, 44),
 	})
 
 	local owned = kind == "Pass" and player:GetAttribute("Pass_" .. def.Key) == true
-	local btn = UIStyle.button(row, {
+	local btn = UIStyle.button(card, {
 		Name = "Buy",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(110, 42),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -10, 1, -8),
+		Size = UDim2.fromOffset(110, 36),
 		Color = owned and C.Gray or C.Green,
 		TextSize = 16,
 		Text = owned and "Dimiliki" or priceText(kind, def),
@@ -204,13 +252,28 @@ local function addRow(kind: string, def, order: number)
 	end
 
 	if kind ~= "Pass" then
-		local status = UIStyle.label(row, {
+		local status = UIStyle.label(card, {
 			Text = "", TextSize = 13, Color = C.Yellow,
-			Position = UDim2.fromOffset(12, 58), Size = UDim2.new(1, -140, 0, 16),
+			Position = UDim2.new(0, 10, 1, -30), Size = UDim2.new(1, -140, 0, 20),
 		})
 		table.insert(rows, { Def = def, Status = status })
 	end
 	loadPrice(kind, def)
+end
+
+local function addGrid(order: number): Frame
+	local frame = Instance.new("Frame")
+	frame.BackgroundTransparency = 1
+	frame.Size = UDim2.new(1, -12, 0, 0)
+	frame.AutomaticSize = Enum.AutomaticSize.Y
+	frame.LayoutOrder = order
+	frame.Parent = list
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0.5, -5, 0, 126)
+	grid.CellPadding = UDim2.fromOffset(10, 10)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = frame
+	return frame
 end
 
 function render()
@@ -220,16 +283,30 @@ function render()
 		end
 	end
 	rows = {}
-	for name, b in tabButtons do
-		b.BackgroundColor3 = (name == tab) and tabColors[name] or C.Gray
+
+	header("RECRUIT SCROLL", 1)
+	for i, def in ShopConfig.RecruitScrolls do
+		addScroll(def, 1 + i)
 	end
 
-	local source = (tab == "Pass") and ShopConfig.Passes or ShopConfig.Products
-	local order = 0
-	for _, def in source do
+	header("PASSES", 10)
+	for _, def in ShopConfig.Passes do
+		if def.Key == "VIP" and def.Enabled ~= false then
+			addCard(list, "Pass", def, 11, 126)
+		end
+	end
+	local passes = addGrid(12)
+	for i, def in ShopConfig.Passes do
+		if def.Key ~= "VIP" and def.Enabled ~= false then
+			addCard(passes, "Pass", def, i, 126)
+		end
+	end
+
+	header("BOOST SERVER", 20)
+	local boosts = addGrid(21)
+	for i, def in ShopConfig.Products do
 		if def.Enabled ~= false then
-			order += 1
-			addRow(tab, def, order)
+			addCard(boosts, "Server", def, i, 126)
 		end
 	end
 end

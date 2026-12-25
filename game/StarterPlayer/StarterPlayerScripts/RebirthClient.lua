@@ -16,7 +16,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
 local C = UIStyle.Colors
 
-local CARD_BG = Color3.fromRGB(236, 239, 252)
+local CARD_BG = Color3.fromRGB(48, 55, 120)
 
 local function fmt(n: number): string
 	local s = tostring(math.floor(n))

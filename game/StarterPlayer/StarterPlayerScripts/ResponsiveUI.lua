@@ -71,7 +71,7 @@ local SPRINT_GAP = 14         -- jarak bersih antar tepi tombol Attack dan Sprin
 local PORTRAIT_LIFT = 190     -- pixel layar: ruang untuk thumbstick/tombol di bawah (portrait)
 
 -- Tombol pembuka menu -> urutan slot di kanan atas (khusus layar sentuh)
-local TOUCH_MENU = { BackpackHUD = 1, SkillHUD = 2, RebirthHUD = 3 }
+local TOUCH_MENU = { BackpackHUD = 1, SkillHUD = 2 } -- Rebirth tetap di sisi kanan tengah
 
 local managed = {} -- [ScreenGui] = { Root, Scale, Panels, Touch, Bottom }
 
