@@ -1,266 +1,360 @@
--- QuestService.lua
--- Sistem Quest, Tutorial, Harian, Mingguan & Login Streak (server-authoritative)
--- Terintegrasi dengan DataService (reconcile/session) dan ReplicatedStorage.Remotes
-
+-- QuestService: quest tutorial, harian, mingguan, dan login streak (server-authoritative).
+-- Data disimpan di data pemain (data.Quests) lewat DataService; hadiah lewat
+-- EconomyService / ItemService / ShopService. Client hanya meminta klaim.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local Shared = ReplicatedStorage:WaitForChild("Shared", 5)
-local GameConfig = require(Shared:WaitForChild("GameConfig", 5))
-local Remotes = ReplicatedStorage:WaitForChild("Remotes", 5)
 
 local Services = script.Parent
-local DataService = require(Services:WaitForChild("DataService", 5))
+local DataService = require(Services.DataService)
+local EconomyService = require(Services.EconomyService)
+local ItemService = require(Services.ItemService)
+local ShopService = require(Services.ShopService)
+local MonsterService = require(Services.MonsterService)
+local RecruitService = require(Services.RecruitService)
+local ArmyService = require(Services.ArmyService)
+
+local Config = require(ReplicatedStorage.QuestShared.GameConfig).Defaults.Quests
+
+local DAY = 86400
+local COMMON = { Common = true, Uncommon = true }
 
 local QuestService = {}
 
-local WEEK_SECONDS = 7 * 86400
-local DAY_SECONDS = 86400
+local syncRemote, claimRemote, streakRemote
+local dirty, lastGold, lastClaim = {}, {}, {}
 
-local QuestDefinitions = {
-	Tutorial = {
-		{ id = "tut_recruit_1", title = "Rekrut Monster Pertama", type = "Recruit", target = 1, reward = { Coins = 250 } },
-		{ id = "tut_defeat_3", title = "Kalahkan 3 Monster", type = "Defeat", target = 3, reward = { Coins = 500 } },
-		{ id = "tut_equip_1", title = "Pasang Pet di Army", type = "EquipPet", target = 1, reward = { Coins = 400 } },
-	},
-	Daily = {
-		{ id = "daily_recruit_10", title = "Rekrut 10 Monster", type = "Recruit", target = 10, reward = { Coins = 1500 } },
-		{ id = "daily_defeat_25", title = "Kalahkan 25 Monster", type = "Defeat", target = 25, reward = { Coins = 2500 } },
-		{ id = "daily_boss_1", title = "Kalahkan 1 Boss", type = "DefeatBoss", target = 1, reward = { Coins = 4000 } },
-	},
-	Weekly = {
-		{ id = "weekly_recruit_75", title = "Rekrut 75 Monster", type = "Recruit", target = 75, reward = { Coins = 12000 } },
-		{ id = "weekly_defeat_200", title = "Kalahkan 200 Monster", type = "Defeat", target = 200, reward = { Coins = 20000 } },
-		{ id = "weekly_boss_5", title = "Kalahkan 5 Boss", type = "DefeatBoss", target = 5, reward = { Coins = 35000 } },
-	},
-}
-
-local function getDayKey(timestamp: number): number
-	return math.floor(timestamp // DAY_SECONDS)
+local byId, dailyById = {}, {}
+for _, def in Config.Tutorial do
+	byId[def.id] = def
+end
+for _, def in Config.Weekly do
+	byId[def.id] = def
+end
+for _, def in Config.DailyPool do
+	byId[def.id] = def
+	dailyById[def.id] = def
 end
 
-local function getWeekKey(timestamp: number): number
-	-- Anchor epoch ke Senin 00:00 UTC (1970-01-05)
-	return math.floor((timestamp + 3 * DAY_SECONDS) // WEEK_SECONDS)
+local function dayKey(): number
+	return os.time() // DAY
 end
 
-local function ensureQuestData(player: Player)
-	local data = DataService.GetData and DataService.GetData(player)
-	if not data then return nil end
+local function weekKey(): number
+	return (os.time() + 3 * DAY) // (7 * DAY) -- minggu mulai Senin 00:00 UTC
+end
 
-	data.Quests = data.Quests or {}
+local function pickDaily(day: number)
+	local rng = Random.new(day * 7919 + 104729)
+	local pool = table.clone(Config.DailyPool)
+	local ids = {}
+	for _ = 1, math.min(Config.DailyCount, #pool) do
+		table.insert(ids, table.remove(pool, rng:NextInteger(1, #pool)).id)
+	end
+	return ids
+end
+
+-- State quest pemain (dibuat / direset bila perlu)
+local function getState(player: Player)
+	local data = DataService.Get(player)
+	if not data then
+		return nil
+	end
 	local q = data.Quests
-	q.Tutorial = q.Tutorial or { StepIndex = 1, Progress = 0, Completed = false }
-	q.Daily = q.Daily or { DayKey = 0, Progress = {}, Claimed = {} }
-	q.Weekly = q.Weekly or { WeekKey = 0, Progress = {}, Claimed = {} }
-	q.Streak = q.Streak or { Count = 0, LastClaimDay = 0, LastLoginDay = 0, ClaimedMilestones = {} }
-	return q
+	if type(q) ~= "table" or q.v ~= 3 then
+		q = { v = 3, Day = 0, Week = 0, DailyIds = {}, P = {}, C = {}, StreakCount = 0, StreakDay = 0 }
+		data.Quests = q
+	end
+	local day, week = dayKey(), weekKey()
+	if q.Day ~= day then
+		q.Day = day
+		q.DailyIds = pickDaily(day)
+		for id in dailyById do
+			q.P[id], q.C[id] = nil, nil
+		end
+		dirty[player] = true
+	end
+	if q.Week ~= week then
+		q.Week = week
+		for _, def in Config.Weekly do
+			q.P[def.id], q.C[def.id] = nil, nil
+		end
+		dirty[player] = true
+	end
+	return q, data
 end
 
-local function pushSync(player: Player)
-	local remote = Remotes and Remotes:FindFirstChild("QuestSync")
-	if remote and remote:IsA("RemoteEvent") then
-		local q = ensureQuestData(player)
-		if q then
-			remote:FireClient(player, {
-				Tutorial = q.Tutorial,
-				Daily = q.Daily,
-				Weekly = q.Weekly,
-				Streak = q.Streak,
-				Definitions = QuestDefinitions,
-			})
+local function activeDefs(q)
+	local list = {}
+	for _, def in Config.Tutorial do
+		table.insert(list, def)
+	end
+	for _, id in q.DailyIds do
+		if dailyById[id] then
+			table.insert(list, dailyById[id])
 		end
 	end
+	for _, def in Config.Weekly do
+		table.insert(list, def)
+	end
+	return list
 end
 
-local function grantReward(player: Player, reward)
-	if not reward then return end
-	if reward.Coins and reward.Coins > 0 then
-		local EconomyService = Services:FindFirstChild("EconomyService")
-		if EconomyService and EconomyService:IsA("ModuleScript") then
-			local ok, mod = pcall(require, EconomyService)
-			if ok and mod and mod.AddCoins then
-				mod.AddCoins(player, reward.Coins)
-				return
-			end
-		end
-		local data = DataService.GetData and DataService.GetData(player)
-		if data then
-			data.Coins = (data.Coins or 0) + reward.Coins
-		end
+local function setProgress(player: Player, q, def, value: number)
+	if q.C[def.id] then
+		return
 	end
-end
-
-local function refreshPeriods(player: Player, now: number)
-	local q = ensureQuestData(player)
-	if not q then return end
-
-	local dayKey = getDayKey(now)
-	local weekKey = getWeekKey(now)
-
-	if q.Daily.DayKey ~= dayKey then
-		q.Daily.DayKey = dayKey
-		q.Daily.Progress = {}
-		q.Daily.Claimed = {}
-	end
-
-	if q.Weekly.WeekKey ~= weekKey then
-		q.Weekly.WeekKey = weekKey
-		q.Weekly.Progress = {}
-		q.Weekly.Claimed = {}
-	end
-
-	-- Login streak check
-	local streak = q.Streak
-	if streak.LastLoginDay == 0 then
-		streak.Count = 1
-		streak.LastLoginDay = dayKey
-	elseif dayKey == streak.LastLoginDay then
-		-- Sudah login di hari yang sama
-	elseif dayKey == streak.LastLoginDay + 1 then
-		streak.Count += 1
-		streak.LastLoginDay = dayKey
-	else
-		-- Terlewat > 1 hari: reset streak
-		streak.Count = 1
-		streak.LastLoginDay = dayKey
-		streak.ClaimedMilestones = {}
+	local old = q.P[def.id] or 0
+	local new = math.min(def.target, math.floor(value))
+	if new > old then
+		q.P[def.id] = new
+		dirty[player] = true
 	end
 end
 
-function QuestService.RecordProgress(player: Player, eventType: string, amount: number?)
-	if not player or not player.Parent then return end
-	local delta = math.max(1, amount or 1)
-	local now = os.time()
-	refreshPeriods(player, now)
-
-	local q = ensureQuestData(player)
-	if not q then return end
-
-	-- Tutorial (berurutan per step)
-	if not q.Tutorial.Completed then
-		local step = QuestDefinitions.Tutorial[q.Tutorial.StepIndex]
-		if step and step.type == eventType then
-			q.Tutorial.Progress = math.min(step.target, (q.Tutorial.Progress or 0) + delta)
+-- Catat kejadian (kill, rekrut, perintah pasukan, gold)
+function QuestService.Record(player: Player, metric: string, amount: number?)
+	if not player or not player.Parent then
+		return
+	end
+	local q = getState(player)
+	if not q then
+		return
+	end
+	for _, def in activeDefs(q) do
+		if def.metric == metric then
+			setProgress(player, q, def, (q.P[def.id] or 0) + (amount or 1))
 		end
 	end
-
-	-- Daily
-	for _, def in ipairs(QuestDefinitions.Daily) do
-		if def.type == eventType and not q.Daily.Claimed[def.id] then
-			q.Daily.Progress[def.id] = math.min(def.target, (q.Daily.Progress[def.id] or 0) + delta)
-		end
-	end
-
-	-- Weekly
-	for _, def in ipairs(QuestDefinitions.Weekly) do
-		if def.type == eventType and not q.Weekly.Claimed[def.id] then
-			q.Weekly.Progress[def.id] = math.min(def.target, (q.Weekly.Progress[def.id] or 0) + delta)
-		end
-	end
-
-	pushSync(player)
 end
 
-function QuestService.ClaimReward(player: Player, category: string, questId: string?): (boolean, string)
-	local now = os.time()
-	refreshPeriods(player, now)
-	local q = ensureQuestData(player)
-	if not q then return false, "Data belum siap" end
-
-	if category == "Tutorial" then
-		if q.Tutorial.Completed then return false, "Tutorial selesai" end
-		local step = QuestDefinitions.Tutorial[q.Tutorial.StepIndex]
-		if not step then return false, "Step tidak ada" end
-		if (q.Tutorial.Progress or 0) < step.target then return false, "Progress belum cukup" end
-
-		grantReward(player, step.reward)
-		q.Tutorial.StepIndex += 1
-		q.Tutorial.Progress = 0
-		if q.Tutorial.StepIndex > #QuestDefinitions.Tutorial then
-			q.Tutorial.Completed = true
-		end
-		pushSync(player)
-		return true, "Hadiah tutorial diklaim"
-
-	elseif category == "Daily" or category == "Weekly" then
-		local bucket = q[category]
-		local defs = QuestDefinitions[category]
-		local found
-		for _, def in ipairs(defs) do
-			if def.id == questId then found = def break end
-		end
-		if not found then return false, "Quest tidak ditemukan" end
-		if bucket.Claimed[found.id] then return false, "Sudah diklaim" end
-		if (bucket.Progress[found.id] or 0) < found.target then return false, "Progress belum cukup" end
-
-		bucket.Claimed[found.id] = true
-		grantReward(player, found.reward)
-		pushSync(player)
-		return true, "Hadiah quest diklaim"
-
-	elseif category == "Streak" then
-		local streak = q.Streak
-		local dayKey = getDayKey(now)
-		if streak.LastClaimDay == dayKey then
-			return false, "Streak hari ini sudah diklaim"
-		end
-		local bonusCoins = math.min(streak.Count, 7) * 500
-		streak.LastClaimDay = dayKey
-		grantReward(player, { Coins = bonusCoins })
-		pushSync(player)
-		return true, "Streak diklaim"
+local function streakInfo(q)
+	local today = dayKey()
+	local canClaim = q.StreakDay ~= today
+	local count = q.StreakCount
+	if canClaim and q.StreakDay ~= today - 1 then
+		count = 0 -- terlewat: mulai lagi
 	end
+	local nextCount = canClaim and count + 1 or count
+	local day = (math.max(1, nextCount) - 1) % 7 + 1
+	return canClaim, count, day
+end
 
-	return false, "Kategori tidak valid"
+local function push(player: Player, open: boolean?)
+	local q = getState(player)
+	if not q then
+		return
+	end
+	dirty[player] = nil
+	local unread = 0
+	local function row(def)
+		local progress, claimed = q.P[def.id] or 0, q.C[def.id] == true
+		if progress >= def.target and not claimed then
+			unread += 1
+		end
+		return { id = def.id, title = def.title, target = def.target, progress = progress, claimed = claimed, rewardText = def.rewardText }
+	end
+	local tutorial, daily, weekly = {}, {}, {}
+	for _, def in Config.Tutorial do
+		table.insert(tutorial, row(def))
+	end
+	for _, id in q.DailyIds do
+		if dailyById[id] then
+			table.insert(daily, row(dailyById[id]))
+		end
+	end
+	for _, def in Config.Weekly do
+		table.insert(weekly, row(def))
+	end
+	local canClaim, count, day = streakInfo(q)
+	if canClaim then
+		unread += 1
+	end
+	local reward = Config.StreakRewards[day]
+	syncRemote:FireClient(player, {
+		open = open,
+		unread = unread,
+		tutorial = tutorial,
+		daily = daily,
+		weekly = weekly,
+		streak = { day = day, streakCount = count, canClaim = canClaim, rewardLabel = reward and reward.label or ("Day " .. day) },
+	})
+end
+
+local function grant(player: Player, reward)
+	if reward.gold and reward.gold > 0 then
+		EconomyService.AddGold(player, reward.gold)
+	end
+	if reward.diamonds and reward.diamonds > 0 then
+		EconomyService.AddDiamonds(player, reward.diamonds)
+	end
+	if reward.item then
+		ItemService.GiveItem(player, reward.item, 1)
+	end
+	if reward.serverLuckSec then
+		ShopService.GrantLuckBoost(player, reward.serverLuckSec)
+	end
+	-- hadiah quest tidak dihitung sebagai "gold dikumpulkan"
+	local data = DataService.Get(player)
+	lastGold[player] = data and data.Gold
+end
+
+local function throttled(player: Player): boolean
+	local now = os.clock()
+	if now - (lastClaim[player] or 0) < 0.3 then
+		return true
+	end
+	lastClaim[player] = now
+	return false
+end
+
+local function onClaim(player: Player, id: any)
+	if type(id) ~= "string" or throttled(player) then
+		return
+	end
+	local q = getState(player)
+	local def = byId[id]
+	if not q or not def or q.C[id] or (q.P[id] or 0) < def.target then
+		return
+	end
+	if dailyById[id] and not table.find(q.DailyIds, id) then
+		return
+	end
+	q.C[id] = true
+	grant(player, def)
+	push(player)
+end
+
+local function onClaimStreak(player: Player)
+	if throttled(player) then
+		return
+	end
+	local q = getState(player)
+	if not q then
+		return
+	end
+	local canClaim, count, day = streakInfo(q)
+	if not canClaim then
+		return
+	end
+	q.StreakCount = count + 1
+	q.StreakDay = dayKey()
+	grant(player, Config.StreakRewards[day])
+	push(player)
+end
+
+-- Progres yang dibaca dari keadaan pemain (pasukan, plot, level plot, gold)
+local function poll(player: Player)
+	local q, data = getState(player)
+	if not q then
+		return
+	end
+	local values = {
+		equipped = data.Army and #data.Army or 0,
+		plot_placed = data.PlotPets and #data.PlotPets or 0,
+		plot_level = data.PlotLevel or 1,
+	}
+	for _, def in activeDefs(q) do
+		local v = values[def.metric]
+		if v then
+			setProgress(player, q, def, v)
+		end
+	end
+	local gold = data.Gold
+	if lastGold[player] and gold > lastGold[player] then
+		QuestService.Record(player, "gold_earned", gold - lastGold[player])
+	end
+	lastGold[player] = gold
+end
+
+local function onWildDied(entry)
+	local killer = entry.LastAttacker
+	if killer then
+		QuestService.Record(killer, "kills")
+		QuestService.Record(killer, "wild_kills")
+		if entry.Tier == "Elite" then
+			QuestService.Record(killer, "elite_kills")
+		end
+	end
+	if entry.Tier == "MiniBoss" or entry.Tier == "WorldBoss" then
+		local metric = entry.Tier == "MiniBoss" and "miniboss_kills" or "worldboss_kills"
+		local credited = entry.Damagers or (killer and { [killer] = true }) or {}
+		for player in credited do
+			QuestService.Record(player, metric)
+		end
+	end
+end
+
+local function ensureRemote(folder: Instance, name: string): RemoteEvent
+	local remote = folder:FindFirstChild(name)
+	if not remote then
+		remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = folder
+	end
+	return remote :: RemoteEvent
 end
 
 function QuestService.Init()
-	local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
-	if remotesFolder then
-		if not remotesFolder:FindFirstChild("QuestAction") then
-			local act = Instance.new("RemoteEvent")
-			act.Name = "QuestAction"
-			act.Parent = remotesFolder
-		end
-		if not remotesFolder:FindFirstChild("QuestSync") then
-			local sync = Instance.new("RemoteEvent")
-			sync.Name = "QuestSync"
-			sync.Parent = remotesFolder
-		end
-
-		local actionRemote = remotesFolder:FindFirstChild("QuestAction")
-		if actionRemote and actionRemote:IsA("RemoteEvent") then
-			actionRemote.OnServerEvent:Connect(function(player, payload)
-				if type(payload) ~= "table" then return end
-				if payload.action == "Claim" then
-					local ok, msg = QuestService.ClaimReward(player, tostring(payload.category or ""), payload.questId)
-					local notify = remotesFolder:FindFirstChild("Notify")
-					if notify and notify:IsA("RemoteEvent") then
-						notify:FireClient(player, msg)
-					end
-				elseif payload.action == "Sync" then
-					refreshPeriods(player, os.time())
-					pushSync(player)
-				end
-			end)
-		end
+	local folder = ReplicatedStorage:FindFirstChild("QuestRemotes")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "QuestRemotes"
+		folder.Parent = ReplicatedStorage
 	end
+	syncRemote = ensureRemote(folder, "QuestSync")
+	claimRemote = ensureRemote(folder, "QuestClaimRequest")
+	streakRemote = ensureRemote(folder, "QuestClaimStreakRequest")
 
-	Players.PlayerAdded:Connect(function(player)
-		task.defer(function()
-			refreshPeriods(player, os.time())
-			pushSync(player)
-		end)
+	claimRemote.OnServerEvent:Connect(onClaim)
+	streakRemote.OnServerEvent:Connect(onClaimStreak)
+	-- client meminta data saat UI-nya siap
+	local lastSync = {}
+	syncRemote.OnServerEvent:Connect(function(player)
+		local now = os.clock()
+		if now - (lastSync[player] or 0) < 0.5 then
+			return
+		end
+		lastSync[player] = now
+		poll(player)
+		push(player)
 	end)
 
-	for _, player in ipairs(Players:GetPlayers()) do
-		task.defer(function()
-			refreshPeriods(player, os.time())
-			pushSync(player)
+	MonsterService.WildDied:Connect(onWildDied)
+	RecruitService.OnGranted = function(player, rarity)
+		QuestService.Record(player, "recruits")
+		if not COMMON[rarity] then
+			QuestService.Record(player, "rare_recruits")
+		end
+	end
+	ArmyService.OnCommand = function(player)
+		QuestService.Record(player, "squad_orders")
+	end
+
+	local npcs = workspace:FindFirstChild("QuestNPCs")
+	local prompt = npcs and npcs:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt then
+		prompt.ActionText = "Lihat Quest"
+		prompt.Triggered:Connect(function(player)
+			poll(player)
+			push(player, true)
 		end)
 	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		dirty[player], lastGold[player], lastClaim[player], lastSync[player] = nil, nil, nil, nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in Players:GetPlayers() do
+				poll(player)
+				if dirty[player] then
+					push(player)
+				end
+			end
+		end
+	end)
 end
 
 return QuestService

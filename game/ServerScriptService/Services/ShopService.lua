@@ -202,7 +202,12 @@ local function activateBoost(def, buyer: Player): boolean
 	return true
 end
 
----------------------------------------------------------------------
+------------------------------------------------------------- Server Luck x2 gratis (hadiah quest)
+function ShopService.GrantLuckBoost(player: Player, seconds: number): boolean
+	return activateBoost({ Key = "Luck2", Kind = "Luck", Mult = 2, Duration = seconds, Name = "Server Luck x2" }, player)
+end
+
+----------
 -- Aksi dari client (beli)
 ---------------------------------------------------------------------
 local function onAction(player: Player, action: any, key: any)
