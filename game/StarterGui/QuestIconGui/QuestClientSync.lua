@@ -11,6 +11,25 @@ local badgeText = badge and badge:FindFirstChildOfClass("TextLabel")
 local panel = gui:WaitForChild("QuestPanel", 5)
 local header = panel and panel:WaitForChild("QuestHeader", 5)
 local timerLbl = header and header:FindFirstChild("ResetTimerLabel")
+-- di atas HUD/menu lain (menu = 5)
+gui.DisplayOrder = 8
+if panel then panel.Active = true end
+
+-- Ikon quest ditempel di kanan tombol lipat sidebar (kiri atas), ikut skala HUD.
+-- Pojok kanan atas tertutup player list bawaan Roblox sehingga tidak bisa ditekan.
+if holder then
+	task.spawn(function()
+		local hud = player:WaitForChild("PlayerGui"):WaitForChild("SidebarHUD", 15)
+		local toggle = hud and hud:FindFirstChild("Toggle", true)
+		if not toggle then return end
+		holder.AnchorPoint = Vector2.new(0, 0)
+		holder.Position = UDim2.new(1, 10, 0, 0)
+		holder.Size = UDim2.fromOffset(46, 46)
+		holder.ZIndex = 5
+		holder.Parent = toggle
+	end)
+end
+
 local closeBtn = header and header:FindFirstChild("CloseBtn")
 local toastLbl = panel and panel:FindFirstChild("ClaimToast")
 local scroll = panel and panel:WaitForChild("QuestScroll", 5)
@@ -28,8 +47,8 @@ local function updateResponsiveLayout()
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	local compact = vp.Y < 500 or vp.X < 800
 	uiScale.Scale = if compact then 0.8 else 1
-	panel.AnchorPoint = Vector2.new(1, 0)
-	panel.Position = UDim2.new(1, -84, 0, if compact then 56 else 110)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5) -- tengah: tidak tertutup player list
 	panel.Size = UDim2.fromOffset(310, math.clamp(vp.Y * 0.62 / uiScale.Scale, 220, 380))
 end
 
@@ -68,6 +87,7 @@ end
 local questButton = holder and holder:FindFirstChild("QuestButton")
 if questButton and questButton:IsA("GuiButton") then
 	questButton.Activated:Connect(function()
+		print("[Quest] tombol ditekan")
 		setOpen(not (panel and panel.Visible))
 	end)
 end
