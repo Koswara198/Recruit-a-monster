@@ -99,6 +99,28 @@ local function activeDefs(q)
 	return list
 end
 
+local NPC_RANGE = 20
+
+local function npcModel()
+	local npcs = workspace:FindFirstChild("QuestNPCs")
+	return npcs and npcs:FindFirstChild("QuestMaster")
+end
+
+local function atNpc(player: Player): boolean
+	local npc = npcModel()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return npc ~= nil and root ~= nil and (root.Position - npc:GetPivot().Position).Magnitude <= NPC_RANGE
+end
+
+local function storyState(q)
+	local st = q.Story
+	if type(st) ~= "table" then
+		st = { step = 1, accepted = false, progress = 0 }
+		q.Story = st
+	end
+	return st, Config.Story[st.step]
+end
+
 local function setProgress(player: Player, q, def, value: number)
 	if q.C[def.id] then
 		return
@@ -124,6 +146,11 @@ function QuestService.Record(player: Player, metric: string, amount: number?)
 		if def.metric == metric then
 			setProgress(player, q, def, (q.P[def.id] or 0) + (amount or 1))
 		end
+	end
+	local st, story = storyState(q)
+	if story and st.accepted and story.metric == metric and st.progress < story.target then
+		st.progress = math.min(story.target, st.progress + (amount or 1))
+		dirty[player] = true
 	end
 end
 
@@ -170,8 +197,18 @@ local function push(player: Player, open: boolean?)
 		unread += 1
 	end
 	local reward = Config.StreakRewards[day]
+	local st, def = storyState(q)
+	local story = { done = def == nil, total = #Config.Story }
+	if def then
+		story.id, story.title, story.target, story.rewardText = def.id, def.title, def.target, def.rewardText
+		story.progress, story.accepted, story.step = st.progress, st.accepted, st.step
+		if st.accepted and st.progress >= def.target then
+			unread += 1
+		end
+	end
 	syncRemote:FireClient(player, {
 		open = open,
+		story = story,
 		unread = unread,
 		tutorial = tutorial,
 		daily = daily,
@@ -212,6 +249,23 @@ local function onClaim(player: Player, id: any)
 		return
 	end
 	local q = getState(player)
+	if not q then
+		return
+	end
+	local st, story = storyState(q)
+	if story and id == story.id then
+		-- cerita hanya bisa diklaim di dekat QuestMaster
+		if not st.accepted or st.progress < story.target or not atNpc(player) then
+			return
+		end
+		if story.item and not ItemService.GiveItem(player, story.item, 1) then
+			return
+		end
+		st.step, st.progress = st.step + 1, 0 -- bab berikutnya langsung diterima
+		grant(player, { gold = story.gold, diamonds = story.diamonds })
+		push(player)
+		return
+	end
 	local def = byId[id]
 	if not q or not def or q.C[id] or (q.P[id] or 0) < def.target then
 		return
@@ -333,9 +387,16 @@ function QuestService.Init()
 	local npcs = workspace:FindFirstChild("QuestNPCs")
 	local prompt = npcs and npcs:FindFirstChildWhichIsA("ProximityPrompt", true)
 	if prompt then
-		prompt.ActionText = "Lihat Quest"
+		prompt.ActionText = "Bicara"
 		prompt.Triggered:Connect(function(player)
 			poll(player)
+			local q = getState(player)
+			if q then
+				local st, story = storyState(q)
+				if story then
+					st.accepted = true
+				end
+			end
 			push(player, true)
 		end)
 	end

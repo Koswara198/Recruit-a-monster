@@ -29,6 +29,14 @@ GameConfig.Defaults = {
 			{ id = "w_worldboss", title = "Ikut mengalahkan World Boss", metric = "worldboss_kills", target = 1, gold = 2000, diamonds = 40, rewardText = "2000 Gold + 40 Diamond" },
 			{ id = "w_rare", title = "Rekrut 1 monster Rare ke atas", metric = "rare_recruits", target = 1, gold = 1000, diamonds = 30, rewardText = "1000 Gold + 30 Diamond" },
 		},
+		-- Cerita eksklusif QuestMaster: berurutan, sekali seumur akun, klaim di NPC
+		Story = {
+			{ id = "s_1", title = "Bab 1: Bersihkan liar", metric = "wild_kills", target = 20, item = "EmptinessNail", rewardText = "Emptiness Nail (teleport permanen)" },
+			{ id = "s_2", title = "Bab 2: Bangun pasukan", metric = "recruits", target = 5, item = "PureSword", gold = 1000, rewardText = "Pure Sword + 1000 Gold" },
+			{ id = "s_3", title = "Bab 3: Buru Elite", metric = "elite_kills", target = 3, item = "GoldenBranch", rewardText = "Golden Branch (mutasi Gold)" },
+			{ id = "s_4", title = "Bab 4: Tumbangkan MiniBoss", metric = "miniboss_kills", target = 1, item = "CrystalHeart", rewardText = "Crystal Heart (mutasi Diamond)" },
+			{ id = "s_5", title = "Bab 5: Lawan World Boss", metric = "worldboss_kills", target = 1, item = "VoidShard", diamonds = 50, rewardText = "Void Shard + 50 Diamond" },
+		},
 		StreakRewards = {
 			[1] = { label = "Day 1", gold = 200, diamonds = 0 },
 			[2] = { label = "Day 2", gold = 400, diamonds = 5 },

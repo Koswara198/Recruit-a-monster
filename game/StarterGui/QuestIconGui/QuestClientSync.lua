@@ -150,6 +150,55 @@ end)
 formatTimers()
 
 local order = 0
+local story = nil -- data cerita QuestMaster terakhir dari server
+local openedByNpc = false
+
+local function npcModel()
+	local npcs = workspace:FindFirstChild("QuestNPCs")
+	return npcs and npcs:FindFirstChild("QuestMaster")
+end
+
+local function npcDistance(): number
+	local npc = npcModel()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not npc or not root then return math.huge end
+	return (root.Position - npc:GetPivot().Position).Magnitude
+end
+
+-- tanda di atas kepala QuestMaster (per pemain)
+local function updateMarker()
+	local npc = npcModel()
+	local marker = npc and npc:FindFirstChild("QuestMarker", true)
+	local label = marker and marker:FindFirstChildOfClass("TextLabel")
+	if not label then return end
+	if not story then
+		label.Text = "QuestMaster"
+	elseif story.done then
+		label.Text = "QuestMaster"
+	elseif not story.accepted then
+		label.Text = "! Cerita baru"
+	elseif story.progress >= story.target then
+		label.Text = "! Ambil hadiah"
+	else
+		label.Text = "QuestMaster"
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		updateMarker()
+		-- panel yang dibuka lewat NPC ditutup saat menjauh
+		if openedByNpc and panel then
+			if not panel.Visible then
+				openedByNpc = false
+			elseif npcDistance() > 20 then
+				panel.Visible = false
+				openedByNpc = false
+			end
+		end
+	end
+end)
 
 local function clearList()
 	order = 0
@@ -260,13 +309,17 @@ local function addQuestRow(q)
 		btn.Text = "Claim"
 		btn.BackgroundColor3 = Color3.fromRGB(48, 185, 105)
 		btn.MouseButton1Click:Connect(function()
+			if q.npcOnly and npcDistance() > 18 then
+				showToast("Klaim di QuestMaster (dekat fountain)")
+				return
+			end
 			if claimRemote then
 				claimRemote:FireServer(q.id)
 				showToast("Claimed: " .. tostring(q.rewardText))
 			end
 		end)
 	else
-		btn.Text = "Active"
+		btn.Text = if q.npcOnly and not q.accepted then "Temui NPC" else "Active"
 		btn.BackgroundColor3 = Color3.fromRGB(50, 56, 72)
 		btn.Active = false
 	end
@@ -284,8 +337,23 @@ end
 if syncRemote and syncRemote:IsA("RemoteEvent") then
 	syncRemote.OnClientEvent:Connect(function(payload)
 		if not payload then return end
-		if payload.open and panel then panel.Visible = true end
+		if payload.open and panel then
+			panel.Visible = true
+			openedByNpc = true
+		end
+		story = payload.story
+		updateMarker()
 		clearList()
+
+		if story and story.done then
+			addSectionHeader("CERITA QUESTMASTER - TAMAT")
+		elseif story then
+			addSectionHeader(string.format("CERITA QUESTMASTER (%d/%d)", story.step, story.total))
+			addQuestRow({
+				id = story.id, title = story.title, target = story.target, progress = story.progress,
+				rewardText = story.rewardText, claimed = false, npcOnly = true, accepted = story.accepted,
+			})
+		end
 
 		addSectionHeader("TUTORIAL")
 		for _, q in ipairs(payload.tutorial or {}) do
