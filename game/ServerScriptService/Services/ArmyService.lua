@@ -415,6 +415,8 @@ local function attackWild(owner: Player, unit, entry, ownerRoot: BasePart)
 	end
 	local dmg = CombatService.CalcDamage(unit.Stats.Damage, entry.Stats.Defense)
 	entry.LastAttacker = owner -- pemilik tetap mendapat roll rekrut
+	entry.Damagers = entry.Damagers or {}
+	entry.Damagers[owner] = true -- dipakai QuestService (partisipasi boss)
 
 	-- Monster membalas ke pet penyerang (prioritas) atau pemilik jika masih dalam jangkauan kejarnya
 	if not entry.Sleeping and entry.State ~= "Chase" and entry.State ~= "Return" then
@@ -760,13 +762,6 @@ function ArmyService.Equip(player: Player, uid: any): (boolean, string?)
 	table.insert(data.Army, uid)
 	spawnUnit(group, uid, owned.Id, owned.Size, owned.Mutation)
 	pushSync(player)
-	local questMod = script.Parent:FindFirstChild("QuestService")
-	if questMod and questMod:IsA("ModuleScript") then
-		local ok, qs = pcall(require, questMod)
-		if ok and qs and qs.RecordProgress then
-			qs.RecordProgress(player, "EquipPet", 1)
-		end
-		end
 	return true
 end
 
@@ -868,6 +863,9 @@ function ArmyService.SetCommand(player: Player, cmdName: any, position: any?)
 	end
 
 	group.Command = cmdName
+	if ArmyService.OnCommand then
+		task.spawn(ArmyService.OnCommand, player) -- dipakai QuestService
+	end
 	group.Rally = nil
 	group.Arrived = false
 	group.IdleSince = nil

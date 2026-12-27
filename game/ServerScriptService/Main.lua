@@ -47,17 +47,6 @@ PlotService.Init()
 MonsterService.Init()
 CombatService.Init()
 RecruitService.Init()
-ArmyService.Init()
-EconomyService.Init()
-SkillService.Init()
-MonsterAnimator.Init()
-SprintService.Init()
-PlotPetService.Init()
-PetSellService.Init()
-RebirthService.Init()
-QuestService.Init()
-CombatService.Init()
-RecruitService.Init()
 ArmyService.Init() -- setelah MonsterService (butuh WildMonsters) dan CombatService (hook)
 EconomyService.Init()
 SkillService.Init()
@@ -66,6 +55,7 @@ SprintService.Init()
 PlotPetService.Init() -- setelah PlotService, EconomyService, dan MonsterFactory
 PetSellService.Init()
 RebirthService.Init()
+QuestService.Init() -- terakhir: hanya membaca state service lain
 
 Players.CharacterAutoLoads = false
 

@@ -130,6 +130,8 @@ function CombatService.DamageWild(player: Player, entry, rawDamage: number)
 	local fxPos = entry.Root.Position + Vector3.new(0, entry.Root.Size.Y / 2 + 1, 0)
 
 	entry.LastAttacker = player -- dibaca RecruitService (Tahap 4)
+	entry.Damagers = entry.Damagers or {}
+	entry.Damagers[player] = true -- dipakai QuestService (partisipasi boss)
 
 	-- Monster yang diserang langsung agresif ke penyerang
 	if not entry.Sleeping and entry.State ~= "Chase" then
