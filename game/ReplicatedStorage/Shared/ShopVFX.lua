@@ -19,21 +19,19 @@ local function loop(inst: Instance, info: TweenInfo, goal)
 end
 
 local function sparkle(parent: Instance, pos: UDim2, size: number, color: Color3, delay: number, z: number)
-	local s = Instance.new("TextLabel")
+	local s = Instance.new("ImageLabel")
 	s.Name = "Sparkle"
 	s.BackgroundTransparency = 1
 	s.AnchorPoint = Vector2.new(0.5, 0.5)
 	s.Position = pos
 	s.Size = UDim2.fromOffset(size, size)
-	s.Font = Enum.Font.GothamBold
-	s.Text = "✦"
-	s.TextScaled = true
-	s.TextColor3 = color
-	s.TextTransparency = 1
+	s.Image = "rbxasset://textures/particles/sparkles_main.dds"
+	s.ImageColor3 = color
+	s.ImageTransparency = 1
 	s.ZIndex = z
 	s.Parent = parent
 	local info = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay)
-	loop(s, info, { TextTransparency = 0, Rotation = 90 })
+	loop(s, info, { ImageTransparency = 0, Rotation = 90 })
 	return s
 end
 
