@@ -26,22 +26,51 @@ local function updateResponsiveLayout()
 	if not panel or not uiScale then return end
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	if vp.X < 650 then
-		-- Compact mobile layout: stays left/upper-safe, never touching bottom-right Jump/Att/Sprint
-		uiScale.Scale = 0.82
-		panel.AnchorPoint = Vector2.new(0, 0)
-		panel.Position = UDim2.new(0, 10, 0, 64)
-		panel.Size = UDim2.new(0, 270, 0, math.clamp(vp.Y * 0.44, 155, 205))
-	else
-		uiScale.Scale = 1
-		panel.AnchorPoint = Vector2.new(0, 0)
-		panel.Position = UDim2.new(0, 14, 0, 76)
-		panel.Size = UDim2.new(0, 310, 0, 230)
-	end
+	local compact = vp.Y < 500 or vp.X < 800
+	uiScale.Scale = if compact then 0.8 else 1
+	panel.AnchorPoint = Vector2.new(1, 0)
+	panel.Position = UDim2.new(1, -84, 0, if compact then 56 else 110)
+	panel.Size = UDim2.fromOffset(310, math.clamp(vp.Y * 0.62 / uiScale.Scale, 220, 380))
 end
 
 updateResponsiveLayout()
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(updateResponsiveLayout)
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveLayout)
+end
+
+-- label contoh lama di panel tidak dipakai
+if panel then
+	for _, child in panel:GetChildren() do
+		if child:IsA("TextLabel") and child.Name == "TextLabel" then
+			child.Visible = false
+		end
+	end
+end
+if scroll then
+	local layout = scroll:FindFirstChildOfClass("UIListLayout") or Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 4)
+	layout.Parent = scroll
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+end
+
+local function setOpen(open: boolean)
+	if not panel then return end
+	panel.Visible = open
+	if open then
+		if badge then badge.Visible = false end
+		if syncRemote then syncRemote:FireServer() end
+	end
+end
+
+local questButton = holder and holder:FindFirstChild("QuestButton")
+if questButton and questButton:IsA("GuiButton") then
+	questButton.Activated:Connect(function()
+		setOpen(not (panel and panel.Visible))
+	end)
+end
 
 if closeBtn and closeBtn:IsA("GuiButton") and panel then
 	closeBtn.MouseButton1Click:Connect(function()
@@ -101,7 +130,10 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 formatTimers()
 
+local order = 0
+
 local function clearList()
+	order = 0
 	if not scroll then return end
 	for _, child in ipairs(scroll:GetChildren()) do
 		if child:IsA("Frame") or child:IsA("TextLabel") then
@@ -119,6 +151,8 @@ local function addSectionHeader(text: string)
 	lbl.TextColor3 = Color3.fromRGB(255, 214, 70)
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextSize = 11
+	order += 1
+	lbl.LayoutOrder = order
 	lbl.Parent = scroll
 end
 
@@ -131,6 +165,8 @@ local function addQuestRow(q)
 	row.Size = UDim2.new(1, -6, 0, 54)
 	row.BackgroundColor3 = Color3.fromRGB(32, 37, 50)
 	row.BorderSizePixel = 0
+	order += 1
+	row.LayoutOrder = order
 	row.Parent = scroll
 
 	local corner = Instance.new("UICorner")
@@ -229,6 +265,7 @@ end
 if syncRemote and syncRemote:IsA("RemoteEvent") then
 	syncRemote.OnClientEvent:Connect(function(payload)
 		if not payload then return end
+		if payload.open and panel then panel.Visible = true end
 		clearList()
 
 		addSectionHeader("TUTORIAL")
@@ -266,4 +303,9 @@ if syncRemote and syncRemote:IsA("RemoteEvent") then
 			badge.Visible = (u > 0) and not (panel and panel.Visible)
 		end
 	end)
+end
+
+-- UI baru siap setelah data server dikirim pertama kali: minta ulang
+if syncRemote then
+	syncRemote:FireServer()
 end
