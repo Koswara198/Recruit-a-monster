@@ -15,6 +15,7 @@ local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
 local Sidebar = require(Shared:WaitForChild("Sidebar"))
 local C = UIStyle.Colors
+local ShopVFX = require(Shared:WaitForChild("ShopVFX"))
 
 local rows = {}   -- baris tab Server: { Def, Status }
 local prices = {} -- ["Pass:Key"] = harga asli dari Roblox
@@ -127,6 +128,9 @@ listPad.PaddingBottom = UDim.new(0, 4)
 listPad.PaddingLeft = UDim.new(0, 4)
 listPad.Parent = list
 
+list.ZIndex = 2
+ShopVFX.panel(panel)
+
 ---------------------------------------------------------------------
 -- Harga asli dari Roblox (jika Id sudah diisi)
 ---------------------------------------------------------------------
@@ -196,7 +200,8 @@ local function addScroll(def, order: number)
 		Size = UDim2.new(1, -12, 0, 176), LayoutOrder = order,
 	})
 	UIStyle.label(row, { Text = def.Name, TextSize = 22, Color = C.Yellow, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 26) })
-	iconBox(row, ShopConfig.Icons[def.Key], UDim2.fromOffset(12, 50), 100)
+	ShopVFX.card(row, 0)
+	ShopVFX.icon(iconBox(row, ShopConfig.Icons[def.Key], UDim2.fromOffset(12, 50), 100), true)
 	for i, m in def.Monsters do
 		local slot = iconBox(row, m.Image, UDim2.new((i - 1) / 4, 124 - (i - 1) * 51.5, 0, 40), 70)
 		UIStyle.label(slot, {
@@ -228,7 +233,8 @@ local function addCard(parent: Instance, kind: string, def, order: number, heigh
 		Name = def.Key, Color = C[def.Color] or C.Gray,
 		Size = UDim2.new(1, -12, 0, height), LayoutOrder = order,
 	})
-	iconBox(card, ShopConfig.Icons[def.Key], UDim2.fromOffset(10, 10), 68)
+	ShopVFX.card(card, order)
+	ShopVFX.icon(iconBox(card, ShopConfig.Icons[def.Key], UDim2.fromOffset(10, 10), 68), false)
 	UIStyle.label(card, { Text = def.Name, TextSize = 17, Position = UDim2.fromOffset(86, 6), Size = UDim2.new(1, -92, 0, 24) })
 	UIStyle.label(card, {
 		Text = def.Desc, TextSize = 12, Wrap = true, AlignY = Enum.TextYAlignment.Top,
@@ -315,6 +321,7 @@ function setOpen(open: boolean)
 	panel.Visible = open
 	if open then
 		render()
+		ShopVFX.open(panel)
 	end
 end
 
