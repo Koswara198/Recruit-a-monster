@@ -125,6 +125,17 @@ local function refresh(gui: ScreenGui)
 		end
 	end
 
+	-- Tombol Rebirth di HP: di kanan atas, tepat di bawah tombol menu,
+	-- supaya tidak menimpa Sprint/Attack/Lompat di kanan bawah
+	if touch and gui.Name == "RebirthHUD" then
+		local rebirth = info.Root:FindFirstChild("RebirthOpen")
+		if rebirth then
+			local rows = if landscape then 1 else 2
+			rebirth.AnchorPoint = Vector2.new(1, 0)
+			rebirth.Position = UDim2.new(1, -8 / s, 0, (8 + rows * (MENU_H + MENU_GAP) + 4) / s)
+		end
+	end
+
 	-- Portrait di HP: elemen yang menempel di bawah diangkat
 	local lift = (touch and size.Y > size.X) and PORTRAIT_LIFT or 0
 	for obj, base in info.Bottom do

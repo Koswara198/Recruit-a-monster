@@ -87,7 +87,6 @@ end
 local questButton = holder and holder:FindFirstChild("QuestButton")
 if questButton and questButton:IsA("GuiButton") then
 	questButton.Activated:Connect(function()
-		print("[Quest] tombol ditekan")
 		setOpen(not (panel and panel.Visible))
 	end)
 end
