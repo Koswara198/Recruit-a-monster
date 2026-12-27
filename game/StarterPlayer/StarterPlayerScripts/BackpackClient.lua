@@ -189,15 +189,26 @@ root.Visible = false
 root.Parent = gui
 
 local window = UIStyle.panel(root, {
-	Name = "Window", Position = UDim2.fromOffset(64, 36), Size = UDim2.fromOffset(690, 548),
+	Name = "Window", Position = UDim2.fromOffset(100, 52), Size = UDim2.fromOffset(690, 548),
 })
+-- Tata letak v3: satu bingkai utuh (header berstud + tab + isi + detail). "window" hanya wadah isi.
+do
+	window.BackgroundTransparency = 1
+	window.Outline:Destroy()
+	window.Pattern:Destroy()
+	local back = UIStyle.panel(root, {
+		Name = "Backdrop", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(1052, 592), Radius = 18, ZIndex = 0,
+	})
+	local header = UIStyle.tile(back, { Name = "Header", Color = C.Blue, Size = UDim2.new(1, 0, 0, 60), Radius = 18 })
+	header.BackgroundColor3 = Color3.fromRGB(40, 100, 205)
+end
 local titleLabel = UIStyle.label(window, {
 	Name = "Title", Text = "Backpack", TextSize = 36, Color = TITLE_COLOR,
-	Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 48), AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(-100, -44), Size = UDim2.fromOffset(1060, 52), AlignX = Enum.TextXAlignment.Center,
 })
 
 local closeBtn = UIStyle.button(root, {
-	Name = "Close", Text = "X", Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(54, 54),
+	Name = "Close", Text = "X", Position = UDim2.fromOffset(996, 10), Size = UDim2.fromOffset(48, 48),
 	Color = C.Red, TextSize = 32, Radius = 14, ZIndex = 30,
 })
 closeBtn.Activated:Connect(function()
@@ -213,7 +224,7 @@ local TAB_DEFS = {
 local tabButtons = {}
 for i, def in TAB_DEFS do
 	local b = UIStyle.button(root, {
-		Name = "Tab" .. def.Id, Position = UDim2.fromOffset(4, 300 + (i - 1) * 90), Size = UDim2.fromOffset(76, 84),
+		Name = "Tab" .. def.Id, Position = UDim2.fromOffset(16, 76 + (i - 1) * 100), Size = UDim2.fromOffset(92, 90),
 		Color = C.Gray, Radius = 16, ZIndex = 8,
 	})
 	UIStyle.label(b, {
@@ -426,7 +437,7 @@ local plotCountLabel = UIStyle.label(plotPill, {
 ---------------------------------------------------------------------
 -- Panel detail (kanan)
 ---------------------------------------------------------------------
-local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(772, 36), Size = UDim2.fromOffset(272, 548) })
+local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(776, 72), Size = UDim2.fromOffset(270, 516) })
 local detailEmpty = ink(detail, {
 	Text = "Detail Monster\n\nPilih monster di daftar\nuntuk melihat detailnya.\n\nSeret ke slot Equip / Hotbar,\natau tekan Equip.",
 	TextSize = 18, Position = UDim2.fromOffset(16, 120), Size = UDim2.new(1, -32, 0, 260),
@@ -549,7 +560,7 @@ filterCatcher.Visible = false
 filterCatcher.ZIndex = 40
 filterCatcher.Parent = root
 local filterPopup = UIStyle.panel(root, {
-	Name = "FilterPopup", Position = UDim2.fromOffset(398, 246), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
+	Name = "FilterPopup", Position = UDim2.fromOffset(434, 262), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
 })
 local function closeFilterPopup()
 	filterPopup.Visible = false
