@@ -24,7 +24,7 @@ local function sparkle(parent: Instance, pos: UDim2, size: number, color: Color3
 	s.BackgroundTransparency = 1
 	s.AnchorPoint = Vector2.new(0.5, 0.5)
 	s.Position = pos
-	s.Size = UDim2.fromOffset(size, size)
+	s.Size = UDim2.fromOffset(size * 2.4, size * 2.4)
 	s.Image = "rbxasset://textures/particles/sparkles_main.dds"
 	s.ImageColor3 = color
 	s.ImageTransparency = 1
