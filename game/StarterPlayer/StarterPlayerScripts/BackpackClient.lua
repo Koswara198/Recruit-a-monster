@@ -189,7 +189,7 @@ root.Visible = false
 root.Parent = gui
 
 local window = UIStyle.panel(root, {
-	Name = "Window", Position = UDim2.fromOffset(100, 52), Size = UDim2.fromOffset(690, 548),
+	Name = "Window", Position = UDim2.fromOffset(96, 52), Size = UDim2.fromOffset(690, 548),
 })
 -- Tata letak v3: satu bingkai utuh (header berstud + tab + isi + detail). "window" hanya wadah isi.
 do
@@ -204,7 +204,7 @@ do
 end
 local titleLabel = UIStyle.label(window, {
 	Name = "Title", Text = "Backpack", TextSize = 36, Color = TITLE_COLOR,
-	Position = UDim2.fromOffset(-100, -44), Size = UDim2.fromOffset(1060, 52), AlignX = Enum.TextXAlignment.Center,
+	Position = UDim2.fromOffset(-96, -44), Size = UDim2.fromOffset(1060, 52), AlignX = Enum.TextXAlignment.Center, ZIndex = 5,
 })
 
 local closeBtn = UIStyle.button(root, {
@@ -437,7 +437,7 @@ local plotCountLabel = UIStyle.label(plotPill, {
 ---------------------------------------------------------------------
 -- Panel detail (kanan)
 ---------------------------------------------------------------------
-local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(776, 72), Size = UDim2.fromOffset(270, 516) })
+local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(782, 72), Size = UDim2.fromOffset(264, 516) })
 local detailEmpty = ink(detail, {
 	Text = "Detail Monster\n\nPilih monster di daftar\nuntuk melihat detailnya.\n\nSeret ke slot Equip / Hotbar,\natau tekan Equip.",
 	TextSize = 18, Position = UDim2.fromOffset(16, 120), Size = UDim2.new(1, -32, 0, 260),
@@ -560,7 +560,7 @@ filterCatcher.Visible = false
 filterCatcher.ZIndex = 40
 filterCatcher.Parent = root
 local filterPopup = UIStyle.panel(root, {
-	Name = "FilterPopup", Position = UDim2.fromOffset(434, 262), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
+	Name = "FilterPopup", Position = UDim2.fromOffset(430, 262), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
 })
 local function closeFilterPopup()
 	filterPopup.Visible = false
