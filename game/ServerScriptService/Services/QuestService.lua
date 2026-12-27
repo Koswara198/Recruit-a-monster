@@ -20,7 +20,7 @@ local COMMON = { Common = true, Uncommon = true }
 
 local QuestService = {}
 
-local syncRemote, claimRemote, streakRemote
+local syncRemote, claimRemote, streakRemote, acceptRemote
 local dirty, lastGold, lastClaim = {}, {}, {}
 
 local byId, dailyById = {}, {}
@@ -99,7 +99,7 @@ local function activeDefs(q)
 	return list
 end
 
-local NPC_RANGE = 20
+local NPC_RANGE = 25
 
 local function npcModel()
 	local npcs = workspace:FindFirstChild("QuestNPCs")
@@ -166,7 +166,7 @@ local function streakInfo(q)
 	return canClaim, count, day
 end
 
-local function push(player: Player, open: boolean?)
+local function push(player: Player, talk: boolean?)
 	local q = getState(player)
 	if not q then
 		return
@@ -200,6 +200,7 @@ local function push(player: Player, open: boolean?)
 	local st, def = storyState(q)
 	local story = { done = def == nil, total = #Config.Story }
 	if def then
+		story.talk = def.talk
 		story.id, story.title, story.target, story.rewardText = def.id, def.title, def.target, def.rewardText
 		story.progress, story.accepted, story.step = st.progress, st.accepted, st.step
 		if st.accepted and st.progress >= def.target then
@@ -207,7 +208,7 @@ local function push(player: Player, open: boolean?)
 		end
 	end
 	syncRemote:FireClient(player, {
-		open = open,
+		talk = talk,
 		story = story,
 		unread = unread,
 		tutorial = tutorial,
@@ -261,7 +262,7 @@ local function onClaim(player: Player, id: any)
 		if story.item and not ItemService.GiveItem(player, story.item, 1) then
 			return
 		end
-		st.step, st.progress = st.step + 1, 0 -- bab berikutnya langsung diterima
+		st.step, st.progress, st.accepted = st.step + 1, 0, false -- bab berikutnya ditawarkan lewat dialog
 		grant(player, { gold = story.gold, diamonds = story.diamonds })
 		push(player)
 		return
@@ -358,6 +359,7 @@ function QuestService.Init()
 	syncRemote = ensureRemote(folder, "QuestSync")
 	claimRemote = ensureRemote(folder, "QuestClaimRequest")
 	streakRemote = ensureRemote(folder, "QuestClaimStreakRequest")
+	acceptRemote = ensureRemote(folder, "QuestAcceptRequest")
 
 	claimRemote.OnServerEvent:Connect(onClaim)
 	streakRemote.OnServerEvent:Connect(onClaimStreak)
@@ -385,21 +387,36 @@ function QuestService.Init()
 	end
 
 	local npcs = workspace:FindFirstChild("QuestNPCs")
-	local prompt = npcs and npcs:FindFirstChildWhichIsA("ProximityPrompt", true)
-	if prompt then
-		prompt.ActionText = "Bicara"
-		prompt.Triggered:Connect(function(player)
+	-- bicara = klik / tap badan QuestMaster
+	local npc = npcModel()
+	if npc then
+		local prompt = npc:FindFirstChildWhichIsA("ProximityPrompt", true)
+		if prompt then
+			prompt.Enabled = false
+		end
+		local click = npc:FindFirstChildOfClass("ClickDetector") or Instance.new("ClickDetector")
+		click.MaxActivationDistance = 20
+		click.Parent = npc
+		click.MouseClick:Connect(function(player)
 			poll(player)
-			local q = getState(player)
-			if q then
-				local st, story = storyState(q)
-				if story then
-					st.accepted = true
-				end
-			end
 			push(player, true)
 		end)
 	end
+
+	acceptRemote.OnServerEvent:Connect(function(player)
+		if throttled(player) or not atNpc(player) then
+			return
+		end
+		local q = getState(player)
+		if not q then
+			return
+		end
+		local st, story = storyState(q)
+		if story and not st.accepted then
+			st.accepted = true
+			push(player)
+		end
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		dirty[player], lastGold[player], lastClaim[player], lastSync[player] = nil, nil, nil, nil

@@ -150,8 +150,8 @@ end)
 formatTimers()
 
 local order = 0
+local refreshDialog -- diisi di bawah
 local story = nil -- data cerita QuestMaster terakhir dari server
-local openedByNpc = false
 
 local function npcModel()
 	local npcs = workspace:FindFirstChild("QuestNPCs")
@@ -188,14 +188,10 @@ task.spawn(function()
 	while true do
 		task.wait(0.5)
 		updateMarker()
-		-- panel yang dibuka lewat NPC ditutup saat menjauh
-		if openedByNpc and panel then
-			if not panel.Visible then
-				openedByNpc = false
-			elseif npcDistance() > 20 then
-				panel.Visible = false
-				openedByNpc = false
-			end
+		-- dialog ditutup saat menjauh
+		local d = gui:FindFirstChild("NpcDialog")
+		if d and d.Visible and npcDistance() > 25 then
+			d.Visible = false
 		end
 	end
 end)
@@ -334,15 +330,114 @@ if streakBtn and streakBtn:IsA("TextButton") then
 	end)
 end
 
+-- Dialog QuestMaster (klik / tap NPC)
+do
+	local acceptRemote = remotes and remotes:WaitForChild("QuestAcceptRequest", 5)
+
+	local box = Instance.new("Frame")
+	box.Name = "NpcDialog"
+	box.AnchorPoint = Vector2.new(0.5, 1)
+	box.Position = UDim2.new(0.5, 0, 1, -90)
+	box.Size = UDim2.fromOffset(380, 140)
+	box.BackgroundColor3 = Color3.fromRGB(24, 28, 40)
+	box.Active = true
+	box.Visible = false
+	box.Parent = gui
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 12)
+	local stroke = Instance.new("UIStroke", box)
+	stroke.Color = Color3.fromRGB(255, 214, 70)
+	stroke.Thickness = 2
+	local scale = Instance.new("UIScale", box)
+
+	local function label(y, h, size, color, font)
+		local l = Instance.new("TextLabel")
+		l.Position = UDim2.fromOffset(14, y)
+		l.Size = UDim2.new(1, -28, 0, h)
+		l.BackgroundTransparency = 1
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.TextWrapped = true
+		l.TextSize = size
+		l.TextColor3 = color
+		l.Font = font
+		l.Parent = box
+		return l
+	end
+	local name = label(8, 18, 15, Color3.fromRGB(255, 214, 70), Enum.Font.GothamBold)
+	name.Text = "QuestMaster"
+	local speech = label(30, 40, 13, Color3.new(1, 1, 1), Enum.Font.Gotham)
+	local info = label(72, 16, 11, Color3.fromRGB(185, 195, 215), Enum.Font.GothamSemibold)
+
+	local function button(x, w, color)
+		local b = Instance.new("TextButton")
+		b.Position = UDim2.new(x, 6, 1, -44)
+		b.Size = UDim2.new(w, -12, 0, 36)
+		b.BackgroundColor3 = color
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 13
+		b.Parent = box
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+		return b
+	end
+	local okBtn = button(0, 0.6, Color3.fromRGB(48, 185, 105))
+	local noBtn = button(0.6, 0.4, Color3.fromRGB(60, 65, 78))
+	local action = nil
+
+	okBtn.Activated:Connect(function()
+		if action == "accept" and acceptRemote then
+			acceptRemote:FireServer()
+		elseif action == "claim" and claimRemote and story then
+			claimRemote:FireServer(story.id)
+		else
+			box.Visible = false
+		end
+	end)
+	noBtn.Activated:Connect(function()
+		box.Visible = false
+	end)
+
+	refreshDialog = function(open)
+		if open then
+			box.Visible = true
+			if panel then panel.Visible = false end
+		end
+		if not box.Visible or not story then return end
+		local cam = workspace.CurrentCamera
+		scale.Scale = if cam and cam.ViewportSize.Y < 500 then 0.8 else 1
+		noBtn.Text = "Nanti"
+		noBtn.Visible = true
+		if story.done then
+			action = nil
+			speech.Text = "Semua ujianku sudah kau lewati. Kau luar biasa!"
+			info.Text = ""
+			okBtn.Text = "Sampai jumpa"
+			noBtn.Visible = false
+		elseif not story.accepted then
+			action = "accept"
+			speech.Text = story.talk or story.title
+			info.Text = "Hadiah: " .. story.rewardText
+			okBtn.Text = "Terima quest"
+		elseif story.progress >= story.target then
+			action = "claim"
+			speech.Text = "Kerja bagus! Ini hadiahmu."
+			info.Text = "Hadiah: " .. story.rewardText
+			okBtn.Text = "Ambil hadiah"
+		else
+			action = nil
+			speech.Text = "Belum selesai. Kembalilah kalau sudah."
+			info.Text = string.format("%s (%d/%d)", story.title, story.progress, story.target)
+			okBtn.Text = "Siap"
+			noBtn.Visible = false
+		end
+	end
+end
+
 if syncRemote and syncRemote:IsA("RemoteEvent") then
 	syncRemote.OnClientEvent:Connect(function(payload)
 		if not payload then return end
-		if payload.open and panel then
-			panel.Visible = true
-			openedByNpc = true
-		end
 		story = payload.story
 		updateMarker()
+		refreshDialog(payload.talk)
 		clearList()
 
 		if story and story.done then
