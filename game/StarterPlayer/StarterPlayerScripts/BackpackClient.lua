@@ -500,9 +500,10 @@ local function detailButton(color: Color3, x: number, y: number, w: number, h: n
 	return b
 end
 local primaryBtn = detailButton(C.Green, 12, 410, 150, 52)
-local sellOneBtn = detailButton(C.Red, 170, 410, 90, 52)
+local sellOneBtn = detailButton(C.Red, 170, 410, 82, 52)
+sellOneBtn.Text = "Jual"
 local hotbarBtn = detailButton(C.Orange, 12, 470, 122, 40)
-local lockOneBtn = detailButton(C.Gray, 140, 470, 120, 40)
+local lockOneBtn = detailButton(C.Gray, 140, 470, 112, 40)
 
 -- Dialog konfirmasi (menutupi seluruh panel)
 local confirmOverlay = Instance.new("Frame")
