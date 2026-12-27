@@ -450,13 +450,13 @@ content.Size = UDim2.fromScale(1, 1)
 content.Visible = false
 content.Parent = detail
 
-local nameLine = UIStyle.label(content, { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(170, 28), TextSize = 22 })
+local nameLine = UIStyle.label(content, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 28), TextSize = 22 })
 nameLine.TextXAlignment = Enum.TextXAlignment.Left
 fitText(nameLine, 22)
 local ribbon = Instance.new("Frame")
 ribbon.Name = "Ribbon"
 ribbon.AnchorPoint = Vector2.new(1, 0)
-ribbon.Position = UDim2.new(1, -12, 0, 12)
+ribbon.Position = UDim2.new(1, -12, 0, 52)
 ribbon.Size = UDim2.fromOffset(78, 22)
 ribbon.BackgroundColor3 = C.Gray
 ribbon.BorderSizePixel = 0
@@ -864,7 +864,30 @@ local function placeCam(cam: Camera, p, angle: number?)
 	cam.CFrame = CFrame.lookAt(p.Center + dir * dist, p.Center)
 end
 
-local function makeViewport(parent: Instance, monsterId: string, mutKey: string?)
+-- Potret kartu (kepala-pundak): { titik tengah, tinggi potongan } sebagai pecahan tinggi model (0 = kaki, 1 = puncak)
+local PORTRAIT = {
+	AbyssHorror = { 0.56, 0.42 }, AvatarOfBabylon = { 0.74, 0.5 }, AvatarOfEmptiness = { 0.74, 0.52 },
+	AvatarOfJudgement = { 0.74, 0.5 }, AvatarOfRebellion = { 0.75, 0.52 }, BoneDragon = { 0.73, 0.54 },
+	DesertScorpion = { 0.5, 0.75 }, Dryad = { 0.69, 0.42 }, ElderDragon = { 0.68, 0.64 },
+	ElderTreant = { 0.66, 0.52 }, EmpyreanSandstorm = { 0.62, 0.62 }, FireImp = { 0.7, 0.58 },
+	GlitchCube = { 0.5, 1 }, GoblinArcher = { 0.74, 0.54 }, GoldenSlime = { 0.46, 0.72 },
+	LavaCrab = { 0.52, 0.95 }, LostSoul = { 0.72, 0.54 }, MagmaDrake = { 0.66, 0.68 },
+	Mummy = { 0.77, 0.48 }, Phoenix = { 0.75, 0.52 }, SandGolem = { 0.76, 0.48 },
+	SandMage = { 0.66, 0.46 }, SavageOrc = { 0.71, 0.56 }, ShadowReaper = { 0.75, 0.48 },
+	Slime = { 0.47, 0.72 }, Sprite = { 0.63, 0.16 }, SunSphinx = { 0.68, 0.62 },
+	Thanatos = { 0.7, 0.46 }, VoidWarGod = { 0.65, 0.62 }, VoidWraith = { 0.79, 0.44 },
+	WildBoar = { 0.69, 0.6 }, Wolf = { 0.72, 0.56 },
+}
+local function placePortraitCam(cam: Camera, model: Model, monsterId: string)
+	local cf, size = model:GetBoundingBox()
+	local focus = PORTRAIT[monsterId] or { 0.72, 0.55 }
+	local target = cf.Position + Vector3.new(0, size.Y * (focus[1] - 0.5), 0)
+	local dist = (size.Y * focus[2] / 2) / math.tan(math.rad(cam.FieldOfView) / 2) + size.Z * 0.35
+	local dir = (cf.LookVector + cf.RightVector * 0.18 + Vector3.new(0, 0.08, 0)).Unit
+	cam.CFrame = CFrame.lookAt(target + dir * dist, target)
+end
+
+local function makeViewport(parent: Instance, monsterId: string, mutKey: string?, portrait: boolean?)
 	local template = getTemplate(monsterId)
 	if not template then
 		return nil
@@ -885,7 +908,11 @@ local function makeViewport(parent: Instance, monsterId: string, mutKey: string?
 	applyMutationLook(model, mutKey)
 	model.Parent = vf
 	local params = camParams(model)
-	placeCam(cam, params)
+	if portrait then
+		placePortraitCam(cam, model, monsterId)
+	else
+		placeCam(cam, params)
+	end
 	vf.Parent = parent
 	return vf, model, cam, params
 end
@@ -1020,8 +1047,8 @@ local function createCard(uid: string, info)
 	local holder = Instance.new("Frame")
 	holder.Name = "IconHolder"
 	holder.BackgroundTransparency = 1
-	holder.Position = UDim2.fromOffset(0, 34)
-	holder.Size = UDim2.new(1, 0, 1, -56)
+	holder.Position = UDim2.fromOffset(0, 36)
+	holder.Size = UDim2.new(1, 0, 1, -40)
 	holder.ZIndex = 2
 	holder.Parent = b
 
@@ -1139,7 +1166,7 @@ local function ensureIcon(slot)
 	if slot.Built then
 		return
 	end
-	local vf = makeViewport(slot.Holder, slot.MonsterId, slot.MutKey)
+	local vf = makeViewport(slot.Holder, slot.MonsterId, slot.MutKey, true)
 	if vf then
 		slot.Built = true
 		slot.Fallback.Visible = false
