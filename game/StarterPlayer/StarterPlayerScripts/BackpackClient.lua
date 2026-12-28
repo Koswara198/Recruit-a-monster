@@ -2108,7 +2108,10 @@ local buffPills = Instance.new("Frame")
 buffPills.Name = "BuffPills"
 buffPills.AnchorPoint = Vector2.new(1, 0)
 buffPills.Position = UDim2.new(1, -10, 0, 10)
-buffPills.Size = UDim2.fromOffset(230, 400)
+-- tinggi otomatis: kotak setinggi 400 dianggap panel oleh ResponsiveUI (Active=true)
+-- sehingga menelan sentuhan di atas tombol Sprint/Attack/Lompat
+buffPills.Size = UDim2.fromOffset(230, 0)
+buffPills.AutomaticSize = Enum.AutomaticSize.Y
 buffPills.BackgroundTransparency = 1
 buffPills.Parent = gui
 local pillsLayout = Instance.new("UIListLayout")
