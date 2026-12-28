@@ -405,15 +405,15 @@ local function barButton(parent: Instance, text: string, color: Color3, x: numbe
 	fitText(b, 17)
 	return b
 end
-local equipBestBtn = barButton(monsterBar, "Auto Equip", C.Green, 0, 124)
-local unequipAllBtn = barButton(monsterBar, "Lepas Semua", C.Orange, 132, 124)
-local sellBtn = barButton(monsterBar, "Jual", C.Red, 264, 124)
-local lockBtn = barButton(monsterBar, "Kunci", C.Gray, 396, 124)
+local equipBestBtn = barButton(monsterBar, "Auto Equip", C.Green, 0, 116)
+local unequipAllBtn = barButton(monsterBar, "Lepas Semua", C.Orange, 124, 116)
+local sellBtn = barButton(monsterBar, "Jual", C.Red, 248, 116)
+local lockBtn = barButton(monsterBar, "Kunci", C.Gray, 372, 116)
 
 -- Pil kapasitas "n/max" + tombol + (membuka Shop)
 -- UIStyle.pill mengembalikan tabel { Root, Label }; pakai .Root (Frame) sebagai induk
 local capPill = UIStyle.pill(monsterBar, {
-	Name = "Capacity", Position = UDim2.fromOffset(528, 3), Size = UDim2.fromOffset(126, 49), Text = "",
+	Name = "Capacity", Position = UDim2.fromOffset(496, 3), Size = UDim2.fromOffset(158, 49), Text = "",
 }).Root
 local capLabel = UIStyle.label(capPill, {
 	Text = "0/200", TextSize = 20, AlignX = Enum.TextXAlignment.Center,
