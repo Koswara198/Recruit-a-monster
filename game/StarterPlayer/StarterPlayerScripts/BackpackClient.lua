@@ -53,9 +53,9 @@ local OPEN_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection
 local PLACE_ACTION = "BackpackPlaceMonster"
 
 -- Ukuran desain (px; seluruh panel di-skala otomatis oleh ResponsiveUI)
-local CARD_W, CARD_H = 150, 128
-local LIST_MONSTER = { Y = 214, H = 260 } -- tab Monster (ada baris equip + filter di atasnya)
-local LIST_FULL = { Y = 62, H = 412 }     -- tab Plot / Inventory
+local CARD_W, CARD_H = 150, 152
+local LIST_MONSTER = { Y = 172, H = 328 } -- tab Monster (ada baris equip + filter di atasnya)
+local LIST_FULL = { Y = 0, H = 500 }     -- tab Plot / Inventory
 
 ---------------------------------------------------------------------
 -- State dari server
@@ -183,13 +183,13 @@ local root = Instance.new("CanvasGroup")
 root.Name = "BackpackPanel"
 root.AnchorPoint = Vector2.new(0.5, 0.5)
 root.Position = UDim2.fromScale(0.5, 0.5)
-root.Size = UDim2.fromOffset(1060, 600)
+root.Size = UDim2.fromOffset(1060, 660)
 root.BackgroundTransparency = 1
 root.Visible = false
 root.Parent = gui
 
 local window = UIStyle.panel(root, {
-	Name = "Window", Position = UDim2.fromOffset(96, 52), Size = UDim2.fromOffset(690, 548),
+	Name = "Window", Position = UDim2.fromOffset(100, 80), Size = UDim2.fromOffset(690, 564),
 })
 -- Tata letak v3: satu bingkai utuh (header berstud + tab + isi + detail). "window" hanya wadah isi.
 do
@@ -197,14 +197,14 @@ do
 	window.Outline:Destroy()
 	window.Pattern:Destroy()
 	local back = UIStyle.panel(root, {
-		Name = "Backdrop", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(1052, 592), Radius = 18, ZIndex = 0,
+		Name = "Backdrop", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(1052, 652), Radius = 18, ZIndex = 0,
 	})
 	local header = UIStyle.tile(back, { Name = "Header", Color = C.Blue, Size = UDim2.new(1, 0, 0, 60), Radius = 18 })
 	header.BackgroundColor3 = Color3.fromRGB(40, 100, 205)
 end
 local titleLabel = UIStyle.label(window, {
 	Name = "Title", Text = "Backpack", TextSize = 36, Color = TITLE_COLOR,
-	Position = UDim2.fromOffset(-96, -44), Size = UDim2.fromOffset(1060, 52), AlignX = Enum.TextXAlignment.Center, ZIndex = 5,
+	Position = UDim2.fromOffset(-100, -74), Size = UDim2.fromOffset(1060, 56), AlignX = Enum.TextXAlignment.Center, ZIndex = 5,
 })
 
 local closeBtn = UIStyle.button(root, {
@@ -218,13 +218,13 @@ end)
 -- Tab di sisi kiri (menempel ke window)
 local TAB_DEFS = {
 	{ Id = "Monster", Glyph = "🐾", Label = "Monster", Title = "Backpack" },
-	{ Id = "Inventory", Glyph = "🎒", Label = "Item", Title = "Inventory" },
-	{ Id = "Plot", Glyph = "🏡", Label = "Plot", Title = "Monster di Plot" },
+	{ Id = "Inventory", Glyph = "🎒", Label = "Item", Title = "Item" },
+	{ Id = "Plot", Glyph = "🏡", Label = "Plot", Title = "Plot" },
 }
 local tabButtons = {}
 for i, def in TAB_DEFS do
 	local b = UIStyle.button(root, {
-		Name = "Tab" .. def.Id, Position = UDim2.fromOffset(16, 76 + (i - 1) * 100), Size = UDim2.fromOffset(92, 90),
+		Name = "Tab" .. def.Id, Position = UDim2.fromOffset(16, 80 + (i - 1) * 100), Size = UDim2.fromOffset(90, 90),
 		Color = C.Gray, Radius = 16, ZIndex = 8,
 	})
 	UIStyle.label(b, {
@@ -245,13 +245,13 @@ end
 -- Tab MONSTER: baris Monster Equip + filter
 ---------------------------------------------------------------------
 local equipLabel = ink(window, {
-	Name = "EquipLabel", Text = "Monster Equip", TextSize = 15,
-	Position = UDim2.fromOffset(26, 54), Size = UDim2.fromOffset(300, 20),
+	Name = "EquipLabel", Text = "Tim Aktif", TextSize = 15,
+	Position = UDim2.fromOffset(18, 0), Size = UDim2.fromOffset(280, 20),
 })
 local equipScroll = Instance.new("ScrollingFrame")
 equipScroll.Name = "EquipRow"
-equipScroll.Position = UDim2.fromOffset(22, 74)
-equipScroll.Size = UDim2.fromOffset(646, 100)
+equipScroll.Position = UDim2.fromOffset(18, 22)
+equipScroll.Size = UDim2.fromOffset(654, 100)
 equipScroll.BackgroundTransparency = 1
 equipScroll.BorderSizePixel = 0
 equipScroll.ScrollBarThickness = 6
@@ -262,24 +262,24 @@ equipScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 equipScroll.Parent = window
 local equipLayout = Instance.new("UIListLayout")
 equipLayout.FillDirection = Enum.FillDirection.Horizontal
-equipLayout.Padding = UDim.new(0, 10)
+equipLayout.Padding = UDim.new(0, 14)
 equipLayout.SortOrder = Enum.SortOrder.LayoutOrder
 equipLayout.Parent = equipScroll
 local equipPad = Instance.new("UIPadding")
-equipPad.PaddingLeft = UDim.new(0, 4)
+equipPad.PaddingLeft = UDim.new(0, 5)
 equipPad.PaddingTop = UDim.new(0, 4)
 equipPad.Parent = equipScroll
 
 local modeHint = ink(window, {
 	Name = "ModeHint", Text = "", TextSize = 14,
-	Position = UDim2.fromOffset(446, 42), Size = UDim2.fromOffset(226, 30), Wrap = true,
+	Position = UDim2.fromOffset(300, 0), Size = UDim2.fromOffset(372, 20), Wrap = true, TextXAlignment = Enum.TextXAlignment.Right,
 })
 local filterBtn = UIStyle.button(window, {
-	Name = "FilterBy", Text = "Filter by", Position = UDim2.fromOffset(470, 177), Size = UDim2.fromOffset(150, 30),
+	Name = "FilterBy", Text = "Filter by", Position = UDim2.fromOffset(470, 130), Size = UDim2.fromOffset(150, 32),
 	Color = C.Blue, TextSize = 15, ZIndex = 6,
 })
 local dirBtn = UIStyle.button(window, {
-	Name = "SortDir", Text = "▼", Position = UDim2.fromOffset(626, 177), Size = UDim2.fromOffset(46, 30),
+	Name = "SortDir", Text = "▼", Position = UDim2.fromOffset(626, 130), Size = UDim2.fromOffset(46, 32),
 	Color = C.Blue, TextSize = 16, ZIndex = 6,
 })
 
@@ -318,7 +318,7 @@ local function makeScroll(name: string): ScrollingFrame
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 8)
 	pad.PaddingBottom = UDim.new(0, 8)
-	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 11)
 	pad.PaddingRight = UDim.new(0, 8)
 	pad.Parent = s
 	return s
@@ -332,15 +332,15 @@ do
 	filterState.Search = ""
 	local box = Instance.new("TextBox")
 	box.Name = "SearchBox"
-	box.Position = UDim2.fromOffset(22, 177)
-	box.Size = UDim2.fromOffset(300, 30)
+	box.Position = UDim2.fromOffset(18, 130)
+	box.Size = UDim2.fromOffset(440, 32)
 	box.BackgroundColor3 = LIST_BG
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Font = Enum.Font.GothamBold
 	box.TextSize = 14
 	box.TextColor3 = WHITE
-	box.PlaceholderText = "Cari nama monster..."
+	box.PlaceholderText = "Cari monster..."
 	box.PlaceholderColor3 = Color3.fromRGB(190, 195, 230)
 	box.Text = ""
 	box.TextXAlignment = Enum.TextXAlignment.Left
@@ -358,7 +358,7 @@ do
 	clear.Name = "SearchClear"
 	clear.AnchorPoint = Vector2.new(1, 0)
 	clear.Position = UDim2.new(1, 28, 0, 0)
-	clear.Size = UDim2.fromOffset(28, 30)
+	clear.Size = UDim2.fromOffset(28, 32)
 	clear.BackgroundTransparency = 1
 	clear.Font = Enum.Font.GothamBold
 	clear.TextSize = 16
@@ -391,7 +391,7 @@ local function bar(name: string): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.BackgroundTransparency = 1
-	f.Position = UDim2.fromOffset(18, 484)
+	f.Position = UDim2.fromOffset(18, 512)
 	f.Size = UDim2.fromOffset(654, 52)
 	f.Parent = window
 	return f
@@ -400,20 +400,20 @@ local monsterBar, plotBar = bar("MonsterBar"), bar("PlotBar")
 
 local function barButton(parent: Instance, text: string, color: Color3, x: number, w: number): TextButton
 	local b = UIStyle.button(parent, {
-		Text = text, Position = UDim2.fromOffset(x, 3), Size = UDim2.fromOffset(w, 46), Color = color, TextSize = 17, Radius = 16,
+		Text = text, Position = UDim2.fromOffset(x, 3), Size = UDim2.fromOffset(w, 49), Color = color, TextSize = 17, Radius = 16,
 	})
 	fitText(b, 17)
 	return b
 end
-local equipBestBtn = barButton(monsterBar, "Equip Best", C.Green, 0, 128)
-local unequipAllBtn = barButton(monsterBar, "Unequip All", C.Orange, 136, 128)
-local sellBtn = barButton(monsterBar, "Sell", C.Red, 272, 92)
-local lockBtn = barButton(monsterBar, "Lock", C.Gray, 372, 92)
+local equipBestBtn = barButton(monsterBar, "Auto Equip", C.Green, 0, 124)
+local unequipAllBtn = barButton(monsterBar, "Lepas Semua", C.Orange, 132, 124)
+local sellBtn = barButton(monsterBar, "Jual", C.Red, 264, 124)
+local lockBtn = barButton(monsterBar, "Kunci", C.Gray, 396, 124)
 
 -- Pil kapasitas "n/max" + tombol + (membuka Shop)
 -- UIStyle.pill mengembalikan tabel { Root, Label }; pakai .Root (Frame) sebagai induk
 local capPill = UIStyle.pill(monsterBar, {
-	Name = "Capacity", Position = UDim2.fromOffset(476, 3), Size = UDim2.fromOffset(178, 46), Text = "",
+	Name = "Capacity", Position = UDim2.fromOffset(528, 3), Size = UDim2.fromOffset(126, 49), Text = "",
 }).Root
 local capLabel = UIStyle.label(capPill, {
 	Text = "0/200", TextSize = 20, AlignX = Enum.TextXAlignment.Center,
@@ -424,11 +424,11 @@ local capPlus = UIStyle.button(capPill, {
 	Color = C.Green, TextSize = 28, Radius = 12, ZIndex = 4,
 })
 
-local autoPlotBtn = barButton(plotBar, "Equip Best for Plot", C.Green, 0, 176)
-local clearPlotBtn = barButton(plotBar, "Unequip All for Plot", C.Orange, 184, 176)
-local slotBtn = barButton(plotBar, "Slot +1", C.Cyan, 368, 104)
+local autoPlotBtn = barButton(plotBar, "Auto Isi", C.Green, 0, 158)
+local clearPlotBtn = barButton(plotBar, "Kosongkan", C.Orange, 166, 158)
+local slotBtn = barButton(plotBar, "Slot +1", C.Cyan, 332, 158)
 local plotPill = UIStyle.pill(plotBar, {
-	Name = "PlotCount", Position = UDim2.fromOffset(480, 3), Size = UDim2.fromOffset(174, 46), Text = "",
+	Name = "PlotCount", Position = UDim2.fromOffset(498, 3), Size = UDim2.fromOffset(156, 49), Text = "",
 }).Root
 local plotCountLabel = UIStyle.label(plotPill, {
 	Text = "Plot 0/0", TextSize = 18, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 3,
@@ -437,9 +437,9 @@ local plotCountLabel = UIStyle.label(plotPill, {
 ---------------------------------------------------------------------
 -- Panel detail (kanan)
 ---------------------------------------------------------------------
-local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(782, 72), Size = UDim2.fromOffset(264, 516) })
+local detail = UIStyle.panel(root, { Name = "Detail", Position = UDim2.fromOffset(784, 80), Size = UDim2.fromOffset(260, 564) })
 local detailEmpty = ink(detail, {
-	Text = "Detail Monster\n\nPilih monster di daftar\nuntuk melihat detailnya.\n\nSeret ke slot Equip / Hotbar,\natau tekan Equip.",
+	Text = "Pilih monster\nuntuk lihat detail",
 	TextSize = 18, Position = UDim2.fromOffset(16, 120), Size = UDim2.new(1, -32, 0, 260),
 	AlignX = Enum.TextXAlignment.Center, AlignY = Enum.TextYAlignment.Top, Wrap = true,
 })
@@ -450,14 +450,14 @@ content.Size = UDim2.fromScale(1, 1)
 content.Visible = false
 content.Parent = detail
 
-local nameLine = UIStyle.label(content, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 28), TextSize = 22 })
-nameLine.TextXAlignment = Enum.TextXAlignment.Left
+local nameLine = UIStyle.label(content, { Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 28), TextSize = 22 })
+nameLine.TextXAlignment = Enum.TextXAlignment.Center
 fitText(nameLine, 22)
 local ribbon = Instance.new("Frame")
 ribbon.Name = "Ribbon"
-ribbon.AnchorPoint = Vector2.new(1, 0)
-ribbon.Position = UDim2.new(1, -12, 0, 52)
-ribbon.Size = UDim2.fromOffset(78, 22)
+ribbon.AnchorPoint = Vector2.new(0.5, 0)
+ribbon.Position = UDim2.new(0.5, 0, 0, 42)
+ribbon.Size = UDim2.fromOffset(100, 22)
 ribbon.BackgroundColor3 = C.Gray
 ribbon.BorderSizePixel = 0
 ribbon.Parent = content
@@ -465,13 +465,11 @@ UIStyle.corner(ribbon, 8)
 UIStyle.outline(ribbon, 2)
 local ribbonLabel = UIStyle.label(ribbon, { TextSize = 13, AlignX = Enum.TextXAlignment.Center })
 fitText(ribbonLabel, 13)
-local mutLine = UIStyle.label(content, { Position = UDim2.fromOffset(14, 38), Size = UDim2.fromOffset(244, 18), TextSize = 14 })
-local sizeLine = UIStyle.label(content, { Position = UDim2.fromOffset(14, 56), Size = UDim2.fromOffset(244, 18), TextSize = 14 })
 
 local previewBox = Instance.new("Frame")
 previewBox.Name = "Preview"
-previewBox.Position = UDim2.fromOffset(12, 78)
-previewBox.Size = UDim2.fromOffset(248, 160)
+previewBox.Position = UDim2.fromOffset(12, 72)
+previewBox.Size = UDim2.fromOffset(236, 184)
 previewBox.BackgroundColor3 = Color3.fromRGB(48, 55, 120)
 previewBox.BorderSizePixel = 0
 previewBox.ClipsDescendants = true
@@ -482,28 +480,31 @@ local previewGradient = Instance.new("UIGradient")
 previewGradient.Rotation = 90
 previewGradient.Parent = previewBox
 
-local oddsLine = ink(content, { Position = UDim2.fromOffset(14, 242), Size = UDim2.fromOffset(244, 20), TextSize = 14, AlignX = Enum.TextXAlignment.Center })
+local oddsLine = ink(content, { Position = UDim2.fromOffset(12, 260), Size = UDim2.fromOffset(236, 20), TextSize = 14, AlignX = Enum.TextXAlignment.Center })
 local function statRow(y: number, label: string)
-	ink(content, { Text = label, Position = UDim2.fromOffset(18, y), Size = UDim2.fromOffset(110, 22), TextSize = 15 })
-	return ink(content, { Position = UDim2.fromOffset(112, y), Size = UDim2.fromOffset(142, 22), TextSize = 16, AlignX = Enum.TextXAlignment.Right })
+	ink(content, { Text = label, Position = UDim2.fromOffset(16, y), Size = UDim2.fromOffset(90, 22), TextSize = 15 })
+	return ink(content, { Position = UDim2.fromOffset(96, y), Size = UDim2.fromOffset(148, 22), TextSize = 16, AlignX = Enum.TextXAlignment.Right })
 end
-local atkVal = statRow(268, "ATK")
-local hpVal = statRow(290, "HP")
-local goldVal = statRow(312, "Gold/dtk")
-local diaVal = statRow(334, "Diamond/dtk")
-local priceVal = statRow(356, "Harga jual")
-local statusLine = ink(content, { Position = UDim2.fromOffset(14, 382), Size = UDim2.fromOffset(244, 20), TextSize = 13, AlignX = Enum.TextXAlignment.Center })
+local atkVal = statRow(284, "ATK")
+local hpVal = statRow(306, "HP")
+local goldVal = statRow(328, "Gold/s")
+local diaVal = statRow(350, "Diamond/s")
+local priceVal = statRow(372, "Harga")
+local mutLine = statRow(394, "Mutasi")
+local sizeLine = statRow(416, "Ukuran")
+fitText(mutLine, 16)
+local statusLine = ink(content, { Position = UDim2.fromOffset(12, 440), Size = UDim2.fromOffset(236, 20), TextSize = 13, AlignX = Enum.TextXAlignment.Center })
 
 local function detailButton(color: Color3, x: number, y: number, w: number, h: number): TextButton
 	local b = UIStyle.button(content, { Color = color, TextSize = 18, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Radius = 14 })
 	fitText(b, 18)
 	return b
 end
-local primaryBtn = detailButton(C.Green, 12, 410, 150, 52)
-local sellOneBtn = detailButton(C.Red, 170, 410, 82, 52)
+local primaryBtn = detailButton(C.Green, 12, 464, 114, 46)
+local sellOneBtn = detailButton(C.Red, 134, 464, 114, 46)
 sellOneBtn.Text = "Jual"
-local hotbarBtn = detailButton(C.Orange, 12, 470, 122, 40)
-local lockOneBtn = detailButton(C.Gray, 140, 470, 112, 40)
+local hotbarBtn = detailButton(C.Orange, 12, 516, 114, 40)
+local lockOneBtn = detailButton(C.Gray, 134, 516, 114, 40)
 
 -- Dialog konfirmasi (menutupi seluruh panel)
 local confirmOverlay = Instance.new("Frame")
@@ -561,7 +562,7 @@ filterCatcher.Visible = false
 filterCatcher.ZIndex = 40
 filterCatcher.Parent = root
 local filterPopup = UIStyle.panel(root, {
-	Name = "FilterPopup", Position = UDim2.fromOffset(430, 262), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
+	Name = "FilterPopup", Position = UDim2.fromOffset(434, 246), Size = UDim2.fromOffset(340, 300), Visible = false, ZIndex = 41,
 })
 local function closeFilterPopup()
 	filterPopup.Visible = false
@@ -572,7 +573,7 @@ filterCatcher.Activated:Connect(closeFilterPopup)
 local sortButtons, rarityButtons = {}, {}
 local function refreshFilterVisuals()
 	local key = PetStats.SortKeys[filterState.SortIndex]
-	filterBtn.Text = ("Filter: %s"):format(key.Label)
+	filterBtn.Text = ("Urut: %s"):format(key.Label)
 	fitText(filterBtn, 15)
 	dirBtn.Text = filterState.Descending and "▼" or "▲"
 	for i, b in sortButtons do
@@ -1737,7 +1738,7 @@ local function refreshDetail()
 	if itemPanel then
 		itemPanel.Visible = false
 	end
-	detailEmpty.Text = "Detail Monster\n\nPilih monster di daftar\nuntuk melihat detailnya.\n\nSeret ke slot Equip / Hotbar,\natau tekan Equip."
+	detailEmpty.Text = "Pilih monster\nuntuk lihat detail"
 	local uid = selectedUid
 	local info = uid and ownedByUid[uid] and infoByUid[uid] or nil
 	if not info then
@@ -1754,33 +1755,31 @@ local function refreshDetail()
 	nameLine.TextColor3 = rarityColor(info):Lerp(WHITE, 0.2)
 	ribbon.BackgroundColor3 = rarityColor(info)
 	ribbonLabel.Text = info.Rarity
-	mutLine.Visible = info.Mutation ~= nil
-	mutLine.Text = info.MutationText or ""
+	mutLine.Text = info.Mutation and info.MutationText or "-"
 	mutLine.TextColor3 = info.MutationColor or WHITE
-	sizeLine.Visible = info.Size ~= nil
-	sizeLine.Text = info.SizeText or ""
+	sizeLine.Text = info.Size and info.SizeText or "Normal"
 	sizeLine.TextColor3 = info.SizeColor or WHITE
 	local hasTraits = info.Size ~= nil or info.Mutation ~= nil
-	oddsLine.Text = hasTraits and ("Peluang trait: 1 in %s"):format(TraitUtil.Format(TraitUtil.Chance(info.Size, info.Mutation)):sub(3)) or ("%s  •  %s"):format(info.Rarity, info.Role)
+	oddsLine.Text = hasTraits and ("Peluang 1 in %s"):format(TraitUtil.Format(TraitUtil.Chance(info.Size, info.Mutation)):sub(3)) or ("%s  •  %s"):format(info.Rarity, info.Role)
 	atkVal.Text = num(info.Atk, 0)
 	hpVal.Text = num(info.Hp, 0)
 	goldVal.Text = num(info.Gps, 1)
 	diaVal.Text = num(info.Dps, 3)
 	priceVal.Text = PetStats.FormatGold(info.SellPrice)
 	local st = statusText(uid)
-	statusLine.Text = st ~= "" and st or "Di backpack"
+	statusLine.Text = st ~= "" and st or "Tersimpan"
 
 	local inArmy, placed, locked = armySet[uid] == true, placedSet[uid] == true, lockedSet[uid] == true
 	if tab == "Plot" then
-		setPrimary("Unequip", C.Orange) -- keluarkan dari plot
+		setPrimary("Lepas", C.Orange) -- keluarkan dari plot
 	elseif inArmy then
-		setPrimary("Unequip", C.Orange)
+		setPrimary("Lepas", C.Orange)
 	else
 		setPrimary("Equip", C.Green)
 	end
-	hotbarBtn.Text = hotbarIndexOf(uid) and "Keluar Hotbar" or "Ke Hotbar"
+	hotbarBtn.Text = hotbarIndexOf(uid) and "- Hotbar" or "+ Hotbar"
 	hotbarBtn.BackgroundColor3 = placed and C.Gray or C.Orange
-	lockOneBtn.Text = locked and "Buka Kunci" or "Kunci"
+	lockOneBtn.Text = locked and "Buka" or "Kunci"
 	lockOneBtn.BackgroundColor3 = locked and C.Yellow or C.Gray
 	sellOneBtn.BackgroundColor3 = locked and C.Gray or C.Red
 end
@@ -1821,17 +1820,17 @@ itemContent.Parent = detail
 
 local itemIcon = ink(itemContent, {
 	Text = "❓", TextSize = 62, AlignX = Enum.TextXAlignment.Center,
-	Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 72), NoStroke = true,
+	Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, 100), NoStroke = true,
 })
 local itemName = ink(itemContent, {
 	Text = "", TextSize = 21, AlignX = Enum.TextXAlignment.Center,
-	Position = UDim2.fromOffset(10, 92), Size = UDim2.new(1, -20, 0, 26),
+	Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 28),
 })
 fitText(itemName, 21)
 local itemKindFrame = Instance.new("Frame")
 itemKindFrame.Name = "Kind"
 itemKindFrame.AnchorPoint = Vector2.new(0.5, 0)
-itemKindFrame.Position = UDim2.new(0.5, 0, 0, 122)
+itemKindFrame.Position = UDim2.new(0.5, 0, 0, 42)
 itemKindFrame.Size = UDim2.fromOffset(130, 24)
 itemKindFrame.BackgroundColor3 = C.Gray
 itemKindFrame.BorderSizePixel = 0
@@ -1843,18 +1842,18 @@ local itemKindLabel = UIStyle.label(itemKindFrame, {
 })
 local itemCountLine = ink(itemContent, {
 	Text = "", TextSize = 15, AlignX = Enum.TextXAlignment.Center,
-	Position = UDim2.fromOffset(10, 152), Size = UDim2.new(1, -20, 0, 20),
+	Position = UDim2.fromOffset(10, 204), Size = UDim2.new(1, -20, 0, 20),
 })
 local itemDesc = ink(itemContent, {
 	Text = "", TextSize = 14, AlignX = Enum.TextXAlignment.Center, Wrap = true,
-	Position = UDim2.fromOffset(14, 178), Size = UDim2.new(1, -28, 0, 118),
+	Position = UDim2.fromOffset(14, 232), Size = UDim2.new(1, -28, 0, 150),
 })
 local itemTime = ink(itemContent, {
 	Text = "", TextSize = 16, AlignX = Enum.TextXAlignment.Center,
-	Position = UDim2.fromOffset(10, 300), Size = UDim2.new(1, -20, 0, 22), Color = Color3.fromRGB(20, 130, 40),
+	Position = UDim2.fromOffset(10, 394), Size = UDim2.new(1, -20, 0, 22), Color = Color3.fromRGB(20, 130, 40),
 })
 local useBtn = UIStyle.button(itemContent, {
-	Name = "Use", Text = "Pakai", Position = UDim2.new(0.5, -80, 1, -64), Size = UDim2.fromOffset(160, 50),
+	Name = "Use", Text = "Pakai", Position = UDim2.new(0.5, -118, 1, -62), Size = UDim2.fromOffset(236, 50),
 	Color = C.Green, TextSize = 18, Radius = 14,
 })
 fitText(useBtn, 18)
@@ -1976,7 +1975,7 @@ refreshItemDetail = function()
 	if not def then
 		itemContent.Visible = false
 		detailEmpty.Visible = true
-		detailEmpty.Text = "Detail Item\n\nPilih item di daftar\nuntuk melihat detailnya."
+		detailEmpty.Text = "Pilih item\nuntuk lihat detail"
 		return
 	end
 	detailEmpty.Visible = false
@@ -2286,24 +2285,24 @@ local function refreshBarVisuals()
 		sellBtn.Text = n > 0 and ("Jual %d"):format(n) or "Batal"
 		sellBtn.BackgroundColor3 = C.Red
 		lockBtn.BackgroundColor3 = C.Gray
-		modeHint.Text = n > 0 and ("Mode Jual: %d dipilih  •  +%s Gold  •  tekan Jual untuk konfirmasi"):format(n, PetStats.FormatGold(total)) or "Mode Jual: klik monster yang mau dijual (terkunci dilewati)"
+		modeHint.Text = n > 0 and ("%d dipilih  •  +%s Gold"):format(n, PetStats.FormatGold(total)) or "Mode Jual: pilih monster"
 	elseif mode == "Lock" then
-		sellBtn.Text = "Sell"
+		sellBtn.Text = "Jual"
 		sellBtn.BackgroundColor3 = C.Gray
 		lockBtn.BackgroundColor3 = C.Yellow
 		lockBtn.Text = "Selesai"
-		modeHint.Text = "Mode Kunci: klik monster untuk mengunci / membuka kunci"
+		modeHint.Text = "Mode Kunci: pilih monster"
 	else
-		sellBtn.Text = "Sell"
+		sellBtn.Text = "Jual"
 		sellBtn.BackgroundColor3 = C.Red
-		lockBtn.Text = "Lock"
+		lockBtn.Text = "Kunci"
 		lockBtn.BackgroundColor3 = C.Gray
 		if modeHint.Text:find("Mode", 1, true) then
 			modeHint.Text = ""
 		end
 	end
 	if mode ~= "Lock" and mode ~= "Sell" then
-		lockBtn.Text = "Lock"
+		lockBtn.Text = "Kunci"
 	end
 end
 
@@ -2388,12 +2387,12 @@ local function applyTabLayout()
 	invScroll.Visible = isInv
 	local area = isMonster and LIST_MONSTER or LIST_FULL
 	listPanel.Position = UDim2.fromOffset(18, area.Y)
-	listPanel.Size = UDim2.fromOffset(654, tab == "Inventory" and 548 - area.Y - 18 or area.H)
+	listPanel.Size = UDim2.fromOffset(654, tab == "Inventory" and 564 or area.H)
 	for _, def in TAB_DEFS do
 		local b = tabButtons[def.Id]
 		local active = def.Id == tab
 		b.BackgroundColor3 = active and C.Blue or C.Gray
-		TweenService:Create(b, FAST, { Position = UDim2.fromOffset(active and 0 or 8, b.Position.Y.Offset) }):Play()
+		
 		if active then
 			titleLabel.Text = def.Title
 		end
@@ -2480,12 +2479,12 @@ render = function()
 	end
 	emptyLabel.Visible = showEmpty
 	if tab == "Inventory" then
-		emptyLabel.Text = "Belum ada item.\nItem dari event dan hadiah akan muncul di sini."
+		emptyLabel.Text = "Belum ada item"
 	elseif #lastShown == 0 then
 		if tab == "Plot" then
-			emptyLabel.Text = "Belum ada monster di plot.\nTekan \"Equip Best for Plot\" atau taruh dari hotbar."
+			emptyLabel.Text = "Plot masih kosong.\nTekan Auto Isi."
 		elseif #items == 0 then
-			emptyLabel.Text = "Backpack kosong.\nKalahkan monster liar untuk merekrutnya!"
+			emptyLabel.Text = "Backpack kosong.\nRekrut monster dulu!"
 		else
 			emptyLabel.Text = filterState.Search ~= "" and "Monster tidak ditemukan.\nCek ejaan nama atau ubah filter."
 				or "Tidak ada monster dengan filter ini.\nUbah filter untuk melihat yang lain."
