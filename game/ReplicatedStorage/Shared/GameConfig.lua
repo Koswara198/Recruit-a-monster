@@ -29,7 +29,7 @@ local GameConfig = {
 
 	-- Template data pemain baru (akan diperluas di tahap berikutnya)
 	Defaults = {
-		Gold = 1000,
+		Gold = 300,
 		Diamonds = 0,
 		Rebirths = 0,    -- jumlah Rebirth (bonus permanen)
 		PlotLevel = 1,
@@ -143,7 +143,7 @@ local GameConfig = {
 
 		-- Gold dari membunuh monster liar = Base x Difficulty biome x TierMult
 		KillGold = {
-			Base = 6,
+			Base = 22,
 			TierMult = { Normal = 1, Elite = 3, MiniBoss = 12, WorldBoss = 50 },
 		},
 	},

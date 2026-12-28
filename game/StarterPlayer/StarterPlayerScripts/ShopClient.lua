@@ -290,9 +290,11 @@ function render()
 	end
 	rows = {}
 
-	header("RECRUIT SCROLL", 1)
-	for i, def in ShopConfig.RecruitScrolls do
-		addScroll(def, 1 + i)
+	if ShopConfig.ScrollsEnabled then
+		header("RECRUIT SCROLL", 1)
+		for i, def in ShopConfig.RecruitScrolls do
+			addScroll(def, 1 + i)
+		end
 	end
 
 	header("PASSES", 10)

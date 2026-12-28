@@ -264,7 +264,11 @@ local function processReceipt(info)
 	data.Receipts = data.Receipts or {}
 	local rid = tostring(info.PurchaseId)
 	if data.Receipts[rid] then
-		return Enum.ProductPurchaseDecision.PurchaseGranted -- sudah pernah diberikan
+		-- sudah diberikan; konfirmasi ke Roblox hanya kalau sudah tersimpan
+		if not DataService.Save(player) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	if not activateBoost(def, player) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -284,7 +288,10 @@ local function processReceipt(info)
 		end
 		data.Receipts[oldestKey] = nil
 	end
-	DataService.Save(player)
+	if not DataService.Save(player) then
+		-- Roblox akan memanggil ulang; Receipts mencegah item diberikan dua kali
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
