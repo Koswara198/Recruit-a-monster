@@ -21,15 +21,15 @@ ShopConfig.Tabs = {
 
 -- Pass permanen (per pemain)
 ShopConfig.Passes = {
-	{ Key = "GoldX3",          Name = "x3 Gold Income",        Desc = "Semua Gold (pasif + kill) x3",                 Id = 0, Robux = 449, Color = "Yellow" },
-	{ Key = "DiamondX2",       Name = "x2 Diamond Income",     Desc = "Semua Diamond x2",                             Id = 0, Robux = 299, Color = "Cyan" },
+	{ Key = "GoldX3",          Name = "x3 Gold Income",        Desc = "Semua Gold (pasif + kill) x3",                 Id = 2134151701, Robux = 449, Color = "Yellow" },
+	{ Key = "DiamondX2",       Name = "x2 Diamond Income",     Desc = "Semua Diamond x2",                             Id = 2134380942, Robux = 299, Color = "Cyan" },
 	{ Key = "RecruitX2", Enabled = false,       Name = "x2 Recruit Chance",     Desc = "Peluang merekrut monster x2",                  Id = 0, Robux = 299, Color = "Green" },
 	{ Key = "SecretRecruitX2", Enabled = false, Name = "x2 Secret+ Recruit",    Desc = "Peluang rekrut Secret & Abyss x2",             Id = 0, Robux = 499, Color = "Purple" },
 	{ Key = "MutationX2", Enabled = false,      Name = "x2 Mutation Chance",    Desc = "Peluang semua mutasi x2",                      Id = 0, Robux = 349, Color = "Orange" },
-	{ Key = "UnlimitedSprint", Name = "Unlimited Sprint",      Desc = "Stamina sprint tidak pernah habis",            Id = 0, Robux = 199, Color = "Blue" },
-	{ Key = "ArmySlots3",      Name = "+3 Equip Monster",      Desc = "Kapasitas pasukan +3 slot",                    Id = 0, Robux = 399, Color = "Red" },
-	{ Key = "UnlimitedStorage",Name = "Unlimited Storage",     Desc = "Simpan monster tanpa batas",                   Id = 0, Robux = 299, Color = "Blue" },
-	{ Key = "VIP",             Name = "VIP",                   Desc = "Title VIP di atas kepala + bonus 10% Gold & Diamond", Id = 0, Robux = 799, Color = "Orange" },
+	{ Key = "UnlimitedSprint", Name = "Unlimited Sprint",      Desc = "Stamina sprint tidak pernah habis",            Id = 2134380943, Robux = 199, Color = "Blue" },
+	{ Key = "ArmySlots3",      Name = "+3 Equip Monster",      Desc = "Kapasitas pasukan +3 slot",                    Id = 2134355030, Robux = 399, Color = "Red" },
+	{ Key = "UnlimitedStorage",Name = "Unlimited Storage",     Desc = "Simpan monster tanpa batas",                   Id = 2134604314, Robux = 299, Color = "Blue" },
+	{ Key = "VIP",             Name = "VIP",                   Desc = "Title VIP di atas kepala + bonus 10% Gold & Diamond", Id = 2134386788, Robux = 249, Color = "Orange" },
 }
 
 -- Produk berulang (boost untuk SATU SERVER)
@@ -44,8 +44,8 @@ ShopConfig.Products = {
 	{ Key = "Luck5", Enabled = false,   Kind = "Luck",    Mult = 5,  Duration = 3600, Name = "Server Luck x5",  Desc = "Peluang rekrut semua pemain x5 selama 1 jam", Id = 0, Robux = 199, Color = "Blue",   Attr = "Boost_Luck5" },
 	{ Key = "Luck10", Enabled = false,  Kind = "Luck",    Mult = 10, Duration = 1800, Name = "Server Luck x10", Desc = "Peluang rekrut semua pemain x10 selama 30 menit", Id = 0, Robux = 399, Color = "Purple", Attr = "Boost_Luck10" },
 	{ Key = "Omni", Enabled = false,    Kind = "Omni",    Duration = 1800, Name = "Omnipresence",   Desc = "Spawn monster Secret x2 selama 30 menit", Id = 0, Robux = 299, Color = "Orange", Attr = "Boost_Omni" },
-	{ Key = "WeatherRain",  Kind = "Weather", Weather = "Rain",  Duration = 900, Name = "Cuaca: Hujan",  Desc = "Hujan 15 menit: Gold semua pemain x1.25", Id = 0, Robux = 99, Color = "Blue" },
-	{ Key = "WeatherSnow",  Kind = "Weather", Weather = "Snow",  Duration = 900, Name = "Cuaca: Salju",  Desc = "Salju 15 menit: Diamond semua pemain x1.25", Id = 0, Robux = 99, Color = "Cyan" },
+	{ Key = "WeatherRain",  Kind = "Weather", Weather = "Rain",  Duration = 900, Name = "Cuaca: Hujan",  Desc = "Hujan 15 menit: Gold semua pemain x1.25", Id = 3754280678, Robux = 99, Color = "Blue" },
+	{ Key = "WeatherSnow",  Kind = "Weather", Weather = "Snow",  Duration = 900, Name = "Cuaca: Salju",  Desc = "Salju 15 menit: Diamond semua pemain x1.25", Id = 3754280686, Robux = 99, Color = "Cyan" },
 	{ Key = "WeatherStorm", Enabled = false, Kind = "Weather", Weather = "Storm", Duration = 900, Name = "Cuaca: Badai",  Desc = "Badai 15 menit: peluang rekrut semua pemain x1.25", Id = 0, Robux = 129, Color = "Purple" },
 	{ Key = "UniverseSeed", Enabled = false, Kind = "Item", Item = "UniverseSeed", Count = 1, Name = "Universe Seed", Desc = "Item: memulai Event Mutasi server selama 1 jam", Id = 0, Robux = 149, Color = "Orange" },
 }
