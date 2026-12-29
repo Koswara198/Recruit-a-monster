@@ -10,6 +10,7 @@ local attackRemote = remotes:WaitForChild("Attack")
 local fxRemote = remotes:WaitForChild("CombatFx")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local UIStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIStyle"))
+local SFXController = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SFXController"))
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CombatHUD"
@@ -189,6 +190,13 @@ fxRemote.OnClientEvent:Connect(function(kind, pos, amount, model)
 	if kind == "Dealt" then
 		floatText(pos, tostring(amount), Color3.fromRGB(255, 235, 120))
 		flash(model)
+		SFXController.Play("Hit")
+		if typeof(model) == "Instance" then
+			local hum = model:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health <= 0 then
+				SFXController.Play("Kill")
+			end
+		end
 	elseif kind == "Taken" then
 		floatText(pos, "-" .. amount, Color3.fromRGB(255, 90, 90))
 	elseif kind == "AllyHit" then
@@ -197,7 +205,9 @@ fxRemote.OnClientEvent:Connect(function(kind, pos, amount, model)
 		floatText(pos, "+" .. amount, Color3.fromRGB(110, 255, 140))
 	elseif kind == "Gold" then
 		floatText(pos, "+" .. amount .. " Gold", Color3.fromRGB(255, 215, 80))
+		SFXController.Play("Gold")
 	elseif kind == "Diamond" then
 		floatText(pos, "+" .. amount .. " Diamond", Color3.fromRGB(90, 225, 255))
+		SFXController.Play("Gold", 1.12)
 	end
 end)
