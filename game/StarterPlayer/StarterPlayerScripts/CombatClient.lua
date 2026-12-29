@@ -101,6 +101,7 @@ local function swing()
 	end
 	lastSwing = now
 	playSwing(cd)
+	SFXController.Play("SwordSwing")
 	attackRemote:FireServer() -- tanpa argumen: server yang memilih target
 end
 
@@ -199,6 +200,7 @@ fxRemote.OnClientEvent:Connect(function(kind, pos, amount, model)
 		end
 	elseif kind == "Taken" then
 		floatText(pos, "-" .. amount, Color3.fromRGB(255, 90, 90))
+		SFXController.Play("PlayerHurt")
 	elseif kind == "AllyHit" then
 		floatText(pos, "-" .. amount, Color3.fromRGB(255, 170, 70))
 	elseif kind == "Heal" then
