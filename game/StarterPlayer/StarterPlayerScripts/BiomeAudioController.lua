@@ -6,8 +6,13 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
-local sharedFolder = ReplicatedStorage:WaitForChild("QuestShared", 5)
-local configModule = sharedFolder and sharedFolder:WaitForChild("BiomeAudioConfig", 5)
+local sharedFolder = ReplicatedStorage:FindFirstChild("QuestShared") or ReplicatedStorage:FindFirstChild("Shared")
+local configModule = (sharedFolder and sharedFolder:FindFirstChild("BiomeAudioConfig"))
+	or ReplicatedStorage:FindFirstChild("BiomeAudioConfig")
+if not configModule then
+	sharedFolder = ReplicatedStorage:WaitForChild("QuestShared", 5) or ReplicatedStorage:WaitForChild("Shared", 5)
+	configModule = sharedFolder and sharedFolder:WaitForChild("BiomeAudioConfig", 5)
+end
 local Config = configModule and require(configModule)
 if not Config then
 	return
@@ -75,22 +80,44 @@ local function playFade(sound: Sound, targetVolume: number, duration: number, st
 	end
 end
 
+local function getZonePriority(biomeName: string): number
+	if string.find(biomeName, "_WorldBoss", 1, true) then
+		return 3
+	elseif string.find(biomeName, "_MiniBoss", 1, true) then
+		return 2
+	end
+	return 1
+end
+
 local function detectBiome(): string
-	local zonesFolder = Workspace:FindFirstChild("BiomeZones")
+	local mapFolder = Workspace:FindFirstChild("Map")
+	local zonesFolder = (mapFolder and mapFolder:FindFirstChild("BiomeZones")) or Workspace:FindFirstChild("BiomeZones")
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if zonesFolder and root and root:IsA("BasePart") then
+		local bestBiome: string? = nil
+		local bestPriority = 0
 		for _, zone in ipairs(zonesFolder:GetChildren()) do
 			if zone:IsA("BasePart") then
 				local biomeName = zone:GetAttribute("Biome") or zone.Name
 				if Config.Biomes[biomeName] then
 					local rel = zone.CFrame:PointToObjectSpace(root.Position)
 					local half = zone.Size * 0.5
-					if math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z then
-						return biomeName
+					local inXZ = math.abs(rel.X) <= half.X and math.abs(rel.Z) <= half.Z
+					local yMargin = math.max(half.Y, 120)
+					local inY = math.abs(rel.Y) <= yMargin
+					if inXZ and inY then
+						local prio = getZonePriority(biomeName)
+						if prio > bestPriority then
+							bestPriority = prio
+							bestBiome = biomeName
+						end
 					end
 				end
 			end
+		end
+		if bestBiome then
+			return bestBiome
 		end
 	end
 
