@@ -265,6 +265,9 @@ local function onClaim(player: Player, id: any)
 		st.step, st.progress, st.accepted = st.step + 1, 0, false -- bab berikutnya ditawarkan lewat dialog
 		grant(player, { gold = story.gold, diamonds = story.diamonds })
 		push(player)
+		if claimRemote then
+			claimRemote:FireClient(player, id)
+		end
 		return
 	end
 	local def = byId[id]
@@ -277,6 +280,9 @@ local function onClaim(player: Player, id: any)
 	q.C[id] = true
 	grant(player, def)
 	push(player)
+	if claimRemote then
+		claimRemote:FireClient(player, id)
+	end
 end
 
 local function onClaimStreak(player: Player)
@@ -295,6 +301,9 @@ local function onClaimStreak(player: Player)
 	q.StreakDay = dayKey()
 	grant(player, Config.StreakRewards[day])
 	push(player)
+	if streakRemote then
+		streakRemote:FireClient(player)
+	end
 end
 
 -- Progres yang dibaca dari keadaan pemain (pasukan, plot, level plot, gold)

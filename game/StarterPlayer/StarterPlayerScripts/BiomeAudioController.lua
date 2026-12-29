@@ -180,29 +180,35 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- Optional stinger hook for quest/streak claim feedback
-local remotes = ReplicatedStorage:FindFirstChild("QuestRemotes")
-local claimRemote = remotes and remotes:FindFirstChild("QuestClaimRequest")
-local streakRemote = remotes and remotes:FindFirstChild("QuestClaimStreakRequest")
-
+-- Optional stinger hook for quest/streak claim feedback (async wait avoids replication race)
 local function playStinger(soundId: string?)
 	if not soundId or soundId == "" then
 		return
 	end
+	stingerSound:Stop()
 	stingerSound.SoundId = soundId
+	stingerSound.TimePosition = 0
 	stingerSound.Volume = 0.65
 	stingerSound:Play()
 end
 
-if claimRemote and claimRemote:IsA("RemoteEvent") then
-	claimRemote.OnClientEvent:Connect(function()
-		playStinger(Config.Stingers and Config.Stingers.QuestClaim)
-	end)
-end
-if streakRemote and streakRemote:IsA("RemoteEvent") then
-	streakRemote.OnClientEvent:Connect(function()
-		playStinger(Config.Stingers and Config.Stingers.StreakClaim)
-	end)
-end
+task.spawn(function()
+	local remotes = ReplicatedStorage:WaitForChild("QuestRemotes", 10)
+	if not remotes then
+		return
+	end
+	local claimRemote = remotes:WaitForChild("QuestClaimRequest", 10)
+	if claimRemote and claimRemote:IsA("RemoteEvent") then
+		claimRemote.OnClientEvent:Connect(function()
+			playStinger(Config.Stingers and Config.Stingers.QuestClaim)
+		end)
+	end
+	local streakRemote = remotes:WaitForChild("QuestClaimStreakRequest", 10)
+	if streakRemote and streakRemote:IsA("RemoteEvent") then
+		streakRemote.OnClientEvent:Connect(function()
+			playStinger(Config.Stingers and Config.Stingers.StreakClaim)
+		end)
+	end
+end)
 
 applyBiome(detectBiome())
