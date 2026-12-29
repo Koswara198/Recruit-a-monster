@@ -12,6 +12,7 @@ local MutationConfig = require(Shared:WaitForChild("MutationConfig"))
 local TraitUtil = require(Shared:WaitForChild("TraitUtil"))
 local UIStyle = require(Shared:WaitForChild("UIStyle"))
 local Sidebar = require(Shared:WaitForChild("Sidebar"))
+local SFXController = require(Shared:WaitForChild("SFXController"))
 local C = UIStyle.Colors
 
 local WHITE = Color3.new(1, 1, 1)
@@ -302,6 +303,7 @@ local function present(status: string, monsterId: string, tierName: string, chan
 		nameLabel.TextColor3 = GRAY
 		stroke.Color = RED
 		info.Text = "Tidak bisa merekrut. Kosongkan inventory."
+		SFXController.Play("RecruitFail")
 	else
 		-- Fase 1: suspense (hasil sudah ditentukan server, ini murni animasi)
 		title.Text = "Mencoba merekrut..."
@@ -326,8 +328,10 @@ local function present(status: string, monsterId: string, tierName: string, chan
 			scale.Scale = 1.12
 			TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			task.spawn(playRecruitFx, pos, cfg.Rarity, sizeName, mutationName) -- efek visual menurut rarity, ukuran, mutasi
+			SFXController.Play("RecruitSuccess")
 		else
 			title.Text = "Gagal merekrut"
+			SFXController.Play("RecruitFail")
 			title.TextColor3 = RED
 			nameLabel.TextColor3 = GRAY
 			stroke.Color = UIStyle.Outline
