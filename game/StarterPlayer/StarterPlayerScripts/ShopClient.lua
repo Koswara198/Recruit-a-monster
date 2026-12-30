@@ -306,7 +306,7 @@ local function deco(parent: Instance, props): Frame
 end
 
 local function backdrop(banner: GuiObject)
-	local bg = Instance.new("CanvasGroup") -- memotong sinar yang berputar mengikuti sudut kartu
+	local bg = Instance.new("Frame") -- semua dekorasi dibuat muat di dalam area ini
 	bg.Name = "Art"
 	bg.Size = UDim2.new(1, -12, 0, 250)
 	bg.Position = UDim2.fromOffset(6, 62)
@@ -327,10 +327,13 @@ local function backdrop(banner: GuiObject)
 	for i = 0, 7 do
 		local ray = deco(rays, {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(960, 34), Rotation = i * 22.5,
+			Size = UDim2.fromOffset(240, 20), Rotation = i * 22.5,
 			BackgroundColor3 = Color3.fromRGB(230, 150, 255), BackgroundTransparency = 0.86,
 		})
 		ray.ZIndex = 1
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+		fade.Parent = ray
 	end
 	-- cahaya bulat di belakang model utama + bukit gelap kiri-kanan (simetris)
 	for i, d in { { 250, 0.82 }, { 180, 0.72 } } do
@@ -341,10 +344,10 @@ local function backdrop(banner: GuiObject)
 		})
 		UIStyle.corner(glow, d[1])
 	end
-	for _, x in { 0.08, 0.3, 0.7, 0.92 } do
+	for _, x in { 0.17, 0.39, 0.61, 0.83 } do
 		local hill = deco(bg, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 1.08),
-			Size = UDim2.fromOffset(270, 120), BackgroundColor3 = Color3.fromRGB(26, 6, 52), ZIndex = 4,
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(x, 1),
+			Size = UDim2.new(0.3, 0, 0, 44), BackgroundColor3 = Color3.fromRGB(26, 6, 52), ZIndex = 4,
 		})
 		UIStyle.corner(hill, 60)
 	end
