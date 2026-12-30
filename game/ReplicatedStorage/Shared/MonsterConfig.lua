@@ -168,7 +168,8 @@ MonsterConfig.Monsters = {
 	
 	-- Void Scroll
 	VoidDragon = { Name = "Void Dragon", Rarity = "Secret", Role = "Tank", Biomes = ALL, Color = Color3.fromRGB(0, 0, 0), Size = Vector3.new(7, 10, 10), Mod = { HP = 2.0, Damage = 1.5, AttackSpeed = 0.9 } },	
-	
+	VoidBerserker = { Name = "Void Berserker", Rarity = "Secret", Role = "Melee", Biomes = ALL, Color = Color3.fromRGB(0, 0, 0), Size = Vector3.new(5, 7, 5), Mod = { HP = 1.5, Damage = 1.5, AttackSpeed = 0.9 } },
+	VoidOutlaw = { Name = "Void Outlaw", Rarity = "Secret", Role = "Ranged", Biomes = ALL, Color = Color3.fromRGB(0, 0, 0), Size = Vector3.new(4, 6, 4), Mod = { HP = 1.5, Damage = 1.5, AttackSpeed = 0.9 } },
 }
 
 ---------------------------------------------------------------------
