@@ -74,7 +74,7 @@ ShopConfig.Icons = {
 	GoldX3 = "", DiamondX2 = "", RecruitX2 = "", SecretRecruitX2 = "", MutationX2 = "",
 	UnlimitedSprint = "", ArmySlots3 = "", UnlimitedStorage = "", VIP = "",
 	Luck2 = "", Luck5 = "", Luck10 = "", Omni = "",
-	WeatherRain = "", WeatherSnow = "", WeatherStorm = "", UniverseSeed = "",
+	WeatherRain = "", WeatherSnow = "", WeatherStorm = "", UniverseSeed = "rbxassetid://103341574244356",
 }
 
 -- Recruit Scroll (BARU TAMPILAN: belum ada sistem beli/gacha). Monsters = isi banner.
