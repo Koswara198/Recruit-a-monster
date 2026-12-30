@@ -257,7 +257,7 @@ game:GetService("RunService").RenderStepped:Connect(function()
 		if abs.Y > 0 then
 			local tanHalf = math.tan(math.rad(s.Cam.FieldOfView) / 2)
 			-- isi slot semaksimal mungkin: batasi oleh tinggi atau lebar model
-			local dist = math.max(s.HalfH, s.HalfW * abs.Y / abs.X) / tanHalf + s.HalfW * 0.35
+			local dist = math.max(s.HalfH * 0.9, s.HalfW * 0.68 * abs.Y / abs.X) / tanHalf + s.HalfW * 0.2
 			local angle = t * 0.7
 			local dir = Vector3.new(math.sin(angle), 0.12, -math.cos(angle)).Unit
 			s.Cam.CFrame = CFrame.lookAt(s.Center + dir * dist, s.Center)
@@ -378,11 +378,11 @@ local function addFeatured(def, order: number)
 	-- monsters diurutkan dari termudah ke terlangka: posisi kiri-luar, kiri-dalam, kanan-luar, kanan-dalam, tengah
 	-- { tengah X (skala), lebar (skala), tinggi (px) }
 	local layout5 = {
-		{ 0.095, 0.19, 176 },
-		{ 0.285, 0.21, 204 },
-		{ 0.905, 0.19, 176 },
-		{ 0.715, 0.21, 204 },
-		{ 0.5, 0.27, 242 },
+		{ 0.115, 0.22, 208 },
+		{ 0.295, 0.24, 226 },
+		{ 0.885, 0.22, 208 },
+		{ 0.705, 0.24, 226 },
+		{ 0.5, 0.31, 250 },
 	}
 	for i, m in def.Monsters do
 		local p = layout5[i]
