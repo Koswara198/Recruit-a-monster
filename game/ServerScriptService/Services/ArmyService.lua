@@ -432,6 +432,11 @@ local function attackWild(owner: Player, unit, entry, ownerRoot: BasePart)
 		end
 	end
 
+	-- catat damage per pemain (dipakai syarat undian boss); HP penuh = pertarungan baru
+	if hum.Health >= hum.MaxHealth or not entry.DamageBy then
+		entry.DamageBy = {}
+	end
+	entry.DamageBy[owner] = (entry.DamageBy[owner] or 0) + math.min(dmg, hum.Health)
 	hum:TakeDamage(dmg)
 	local fxPos = entry.Root.Position + Vector3.new(0, entry.Root.Size.Y / 2 + 1, 0)
 	fxRemote:FireClient(owner, "Dealt", fxPos, dmg, entry.Model)

@@ -267,12 +267,19 @@ local function rollFor(player: Player?, entry)
 	activateNext(player)
 end
 
--- Mini Boss & World Boss: semua yang ikut menyerang dapat undian masing-masing.
+local BOSS_MIN_DAMAGE = 0.10 -- minimal 10% MaxHP boss untuk dapat undian
+
+-- Mini Boss & World Boss: semua yang damage-nya >= BOSS_MIN_DAMAGE dapat undian masing-masing.
 -- Monster lain: hanya penyerang terakhir.
 local function onWildDied(entry)
-	if (entry.Tier == "MiniBoss" or entry.Tier == "WorldBoss") and entry.Damagers then
-		for player in entry.Damagers do
-			task.spawn(rollFor, player, entry)
+	if (entry.Tier == "MiniBoss" or entry.Tier == "WorldBoss") then
+		local need = entry.MaxHealth * BOSS_MIN_DAMAGE
+		for player, total in entry.DamageBy or {} do
+			if total >= need then
+				task.spawn(rollFor, player, entry)
+			elseif player.Parent then
+				notifyRemote:FireClient(player, "Damage kamu ke boss belum 10%, tidak dapat undian rekrut.", false)
+			end
 		end
 	else
 		rollFor(entry.LastAttacker, entry)

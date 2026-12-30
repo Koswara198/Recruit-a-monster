@@ -139,6 +139,11 @@ function CombatService.DamageWild(player: Player, entry, rawDamage: number)
 		entry.Target = player
 	end
 
+	-- catat damage per pemain (dipakai syarat undian boss); HP penuh = pertarungan baru
+	if hum.Health >= hum.MaxHealth or not entry.DamageBy then
+		entry.DamageBy = {}
+	end
+	entry.DamageBy[player] = (entry.DamageBy[player] or 0) + math.min(dmg, hum.Health)
 	hum:TakeDamage(dmg)
 	fxRemote:FireClient(player, "Dealt", fxPos, dmg, entry.Model)
 	return dmg

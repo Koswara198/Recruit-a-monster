@@ -246,6 +246,8 @@ local function spawnMonsterAt(monsterId: string, tierName: string, biomeName: st
 				Biome = entry.Biome,
 				LastAttacker = entry.LastAttacker,
 				Damagers = entry.Damagers, -- semua pemain yang ikut menyerang
+				DamageBy = entry.DamageBy,
+				MaxHealth = entry.Humanoid.MaxHealth,
 			}
 			for _, fn in table.clone(wildDiedListeners) do
 				task.spawn(fn, payload)
