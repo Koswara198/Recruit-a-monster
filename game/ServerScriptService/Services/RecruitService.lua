@@ -215,8 +215,7 @@ function resolveOffer(player: Player, offer, accept: boolean)
 	activateNext(player)
 end
 
-local function onWildDied(entry)
-	local player = entry.LastAttacker
+local function rollFor(player: Player?, entry)
 	if not player or not player.Parent then
 		return -- tidak ada penyerang, atau sudah keluar: tidak ada roll
 	end
@@ -266,6 +265,18 @@ local function onWildDied(entry)
 	offer.Id = nextOfferId
 	table.insert(st.Queue, offer)
 	activateNext(player)
+end
+
+-- Mini Boss & World Boss: semua yang ikut menyerang dapat undian masing-masing.
+-- Monster lain: hanya penyerang terakhir.
+local function onWildDied(entry)
+	if (entry.Tier == "MiniBoss" or entry.Tier == "WorldBoss") and entry.Damagers then
+		for player in entry.Damagers do
+			task.spawn(rollFor, player, entry)
+		end
+	else
+		rollFor(entry.LastAttacker, entry)
+	end
 end
 
 function RecruitService.Init()
