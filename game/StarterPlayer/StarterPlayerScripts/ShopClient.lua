@@ -95,7 +95,7 @@ local panel = UIStyle.panel(gui, {
 	Name = "ShopPanel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(640, 500),
+	Size = UDim2.fromOffset(860, 560),
 	Visible = false,
 })
 
@@ -121,12 +121,13 @@ list.Parent = panel
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 10)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.Parent = list
 
 local listPad = Instance.new("UIPadding")
 listPad.PaddingTop = UDim.new(0, 4)
 listPad.PaddingBottom = UDim.new(0, 4)
-listPad.PaddingLeft = UDim.new(0, 4)
+listPad.PaddingLeft = UDim.new(0, 8)
 listPad.Parent = list
 
 list.ZIndex = 2
@@ -240,67 +241,182 @@ local function timerText(endsAt: number): string
 	return ("%dd %dh %02dm %02ds"):format(left // 86400, (left % 86400) // 3600, (left % 3600) // 60, left % 60)
 end
 
--- Banner besar bergaya "Featured": monster urut termudah -> tersulit, yang terakhir jadi kartu utama
+-- Model berputar pelan di kartu featured (satu loop untuk semua, hanya jalan saat panel terbuka)
+local spinners = {} -- { Vf, Cam, Center, HalfW, HalfH }
+local rays -- latar sinar yang berputar
+game:GetService("RunService").RenderStepped:Connect(function()
+	if not panel.Visible then
+		return
+	end
+	local t = os.clock()
+	if rays and rays.Parent then
+		rays.Rotation = (t * 8) % 360
+	end
+	for _, s in spinners do
+		local abs = s.Vf.AbsoluteSize
+		if abs.Y > 0 then
+			local tanHalf = math.tan(math.rad(s.Cam.FieldOfView) / 2)
+			-- isi slot semaksimal mungkin: batasi oleh tinggi atau lebar model
+			local dist = math.max(s.HalfH, s.HalfW * abs.Y / abs.X) / tanHalf + s.HalfW * 0.35
+			local angle = t * 0.7
+			local dir = Vector3.new(math.sin(angle), 0.12, -math.cos(angle)).Unit
+			s.Cam.CFrame = CFrame.lookAt(s.Center + dir * dist, s.Center)
+		end
+	end
+end)
+
+local function spinView(parent: GuiObject, monsterId: string)
+	local icons = ReplicatedStorage:FindFirstChild("MonsterIcons")
+	local template = icons and icons:FindFirstChild(monsterId)
+	if not template or not template:IsA("Model") then
+		UIStyle.label(parent, { Text = "?", TextSize = 40, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+		return
+	end
+	local vf = Instance.new("ViewportFrame")
+	vf.BackgroundTransparency = 1
+	vf.Size = UDim2.new(1, -4, 1, -4)
+	vf.Position = UDim2.fromOffset(2, 2)
+	vf.Ambient = Color3.fromRGB(190, 180, 210)
+	vf.LightColor = Color3.new(1, 1, 1)
+	vf.LightDirection = Vector3.new(-0.5, -1, -0.6)
+	vf.ZIndex = 5
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 35
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	local model = template:Clone()
+	model:PivotTo(CFrame.identity)
+	model.Parent = vf
+	local cf, size = model:GetBoundingBox()
+	vf.Parent = parent
+	table.insert(spinners, {
+		Vf = vf, Cam = cam, Center = cf.Position,
+		HalfW = math.max(size.X, size.Z) * 0.46, HalfH = size.Y * 0.52,
+	})
+end
+
+local function deco(parent: Instance, props): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	for k, v in props do
+		(f :: any)[k] = v
+	end
+	f.Parent = parent
+	return f
+end
+
+local function backdrop(banner: GuiObject)
+	local bg = Instance.new("CanvasGroup") -- memotong sinar yang berputar mengikuti sudut kartu
+	bg.Name = "Art"
+	bg.Size = UDim2.new(1, -12, 0, 250)
+	bg.Position = UDim2.fromOffset(6, 62)
+	bg.BackgroundColor3 = Color3.new(1, 1, 1)
+	bg.BorderSizePixel = 0
+	bg.ZIndex = 1
+	UIStyle.corner(bg, 12)
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 8, 70)),
+		ColorSequenceKeypoint.new(0.65, Color3.fromRGB(110, 30, 170)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 60, 200)),
+	})
+	grad.Parent = bg
+
+	rays = deco(bg, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1 })
+	for i = 0, 7 do
+		local ray = deco(rays, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(960, 34), Rotation = i * 22.5,
+			BackgroundColor3 = Color3.fromRGB(230, 150, 255), BackgroundTransparency = 0.86,
+		})
+		ray.ZIndex = 1
+	end
+	-- cahaya bulat di belakang model utama + bukit gelap kiri-kanan (simetris)
+	for i, d in { { 250, 0.82 }, { 180, 0.72 } } do
+		local glow = deco(bg, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(d[1], d[1]), BackgroundColor3 = Color3.fromRGB(255, 190, 255),
+			BackgroundTransparency = d[2], ZIndex = 1 + i,
+		})
+		UIStyle.corner(glow, d[1])
+	end
+	for _, x in { 0.08, 0.3, 0.7, 0.92 } do
+		local hill = deco(bg, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 1.08),
+			Size = UDim2.fromOffset(270, 120), BackgroundColor3 = Color3.fromRGB(26, 6, 52), ZIndex = 4,
+		})
+		UIStyle.corner(hill, 60)
+	end
+	bg.Parent = banner
+end
+
+-- Banner besar bergaya "Featured": monster terlangka di tengah, sisanya simetris di kiri-kanan
 local function addFeatured(def, order: number)
 	local banner = UIStyle.tile(list, {
 		Name = def.Key, Color = C[def.Color] or C.Purple,
-		Size = UDim2.new(1, -12, 0, 296), LayoutOrder = order,
+		Size = UDim2.new(1, -20, 0, 392), LayoutOrder = order,
 	})
+	backdrop(banner)
 	ShopVFX.card(banner, 0)
 
-	local badge = UIStyle.tile(banner, { Name = "NewBadge", Color = C.Red, Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(70, 28) })
-	UIStyle.label(badge, { Text = "New!", TextSize = 17, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
-	UIStyle.label(banner, { Text = string.upper(def.Name), TextSize = 21, Color = C.Yellow, Position = UDim2.fromOffset(88, 6), Size = UDim2.new(1, -248, 0, 32), ZIndex = 5 })
-	UIStyle.label(banner, { Text = "Limited Time!", TextSize = 14, Position = UDim2.fromOffset(88, 36), Size = UDim2.fromOffset(160, 20), ZIndex = 5 })
+	local badge = UIStyle.tile(banner, { Name = "NewBadge", Color = C.Red, Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(84, 32) })
+	UIStyle.label(badge, { Text = "New!", TextSize = 20, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+	UIStyle.label(banner, { Text = string.upper(def.Name), TextSize = 30, Color = C.Yellow, AlignX = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(180, 4), Size = UDim2.new(1, -360, 0, 36), ZIndex = 6 })
+	UIStyle.label(banner, { Text = "Limited Time!", TextSize = 15, AlignX = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(180, 39), Size = UDim2.new(1, -360, 0, 20), ZIndex = 6 })
 	featuredTimer = {
 		EndsAt = def.EndsAt,
 		Label = UIStyle.label(banner, {
-			Text = timerText(def.EndsAt), TextSize = 15, AlignX = Enum.TextXAlignment.Right,
-			Position = UDim2.new(1, -160, 0, 10), Size = UDim2.fromOffset(150, 24), ZIndex = 5,
+			Text = timerText(def.EndsAt), TextSize = 17, AlignX = Enum.TextXAlignment.Right,
+			Position = UDim2.new(1, -172, 0, 18), Size = UDim2.fromOffset(160, 24), ZIndex = 6,
 		}),
 	}
 
-	ShopVFX.icon(iconBox(banner, def.Image, UDim2.fromOffset(12, 46), 80), true)
-
-	local count = #def.Monsters
+	-- monsters diurutkan dari termudah ke terlangka: posisi kiri-luar, kiri-dalam, kanan-luar, kanan-dalam, tengah
+	-- { tengah X (skala), lebar (skala), tinggi (px) }
+	local layout5 = {
+		{ 0.095, 0.19, 176 },
+		{ 0.285, 0.21, 204 },
+		{ 0.905, 0.19, 176 },
+		{ 0.715, 0.21, 204 },
+		{ 0.5, 0.27, 242 },
+	}
 	for i, m in def.Monsters do
-		local main = i == count
-		-- kartu kecil di kiri (4 kolom), kartu utama di kanan; posisi pakai skala agar pas di lebar apa pun
-		local slot = iconBox(banner, "-", UDim2.new(), 0)
-		slot:ClearAllChildren()
-		UIStyle.corner(slot, 10)
-		if main then
-			slot.Position = UDim2.new(0.66, 0, 0, 52)
-			slot.Size = UDim2.new(0.34, -10, 0, 166)
-		else
-			slot.Position = UDim2.new((i - 1) * 0.165, 8, 0, 132)
-			slot.Size = UDim2.new(0.165, -6, 0, 86)
+		local p = layout5[i]
+		if not p then
+			break
 		end
-		monsterView(slot, m.Id)
-		UIStyle.label(slot, {
-			Text = m.Chance, TextSize = main and 20 or 15, Color = main and C.Yellow or nil,
-			AlignX = Enum.TextXAlignment.Right,
-			Position = UDim2.new(0, 0, 1, main and -26 or -20), Size = UDim2.new(1, -5, 0, main and 24 or 18), ZIndex = 6,
+		local main = i == #def.Monsters
+		local slot = deco(banner, {
+			Name = "Model" .. i, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(p[1], 0, 0, 308),
+			Size = UDim2.new(p[2], 0, 0, p[3]), BackgroundTransparency = 1, ZIndex = main and 4 or 3,
 		})
+		spinView(slot, m.Id)
+		local tag = UIStyle.tile(slot, {
+			Name = "Chance", Color = UIStyle.Outline,
+			Position = UDim2.new(0.5, -36, 1, -26), Size = UDim2.fromOffset(72, 24),
+		})
+		tag.ZIndex = 6
+		UIStyle.label(tag, { Text = m.Chance, TextSize = main and 19 or 16, Color = main and C.Yellow or nil, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 7 })
 	end
 
 	for i, offer in def.Offers do
 		local x = (i - 1) / 4
 		local gift = UIStyle.button(banner, {
-			Name = "Gift" .. offer.Amount, Color = C.Purple, TextSize = 16, Text = "🎁",
-			Position = UDim2.new(x, 8, 0, 228), Size = UDim2.fromOffset(34, 42),
+			Name = "Gift" .. offer.Amount, Color = C.Purple, TextSize = 18, Text = "🎁",
+			Position = UDim2.new(x, 8, 0, 320), Size = UDim2.fromOffset(42, 46),
 		})
 		local price = "R$ " .. offer.Robux
 		local buy = UIStyle.button(banner, {
-			Name = "Buy" .. offer.Amount, Color = C.Green, TextSize = 17, Text = price,
-			Position = UDim2.new(x, 46, 0, 228), Size = UDim2.new(0.25, -50, 0, 42),
+			Name = "Buy" .. offer.Amount, Color = C.Green, TextSize = 21, Text = price,
+			Position = UDim2.new(x, 54, 0, 320), Size = UDim2.new(0.25, -62, 0, 46),
 		})
 		soon(gift, "🎁")
 		soon(buy, price)
 		UIStyle.label(banner, {
-			Text = offer.Amount .. (offer.Amount == 1 and " Scroll" or " Scrolls"), TextSize = 13,
+			Text = offer.Amount .. (offer.Amount == 1 and " Scroll" or " Scrolls"), TextSize = 14,
 			AlignX = Enum.TextXAlignment.Center,
-			Position = UDim2.new(x, 46, 0, 272), Size = UDim2.new(0.25, -50, 0, 18), ZIndex = 5,
+			Position = UDim2.new(x, 54, 0, 369), Size = UDim2.new(0.25, -62, 0, 18), ZIndex = 5,
 		})
 	end
 end
@@ -308,7 +424,7 @@ end
 local function addScroll(def, order: number)
 	local row = UIStyle.tile(list, {
 		Name = def.Key, Color = C[def.Color] or C.Purple,
-		Size = UDim2.new(1, -12, 0, 176), LayoutOrder = order,
+		Size = UDim2.new(1, -20, 0, 176), LayoutOrder = order,
 	})
 	UIStyle.label(row, { Text = def.Name, TextSize = 22, Color = C.Yellow, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 26) })
 	ShopVFX.card(row, 0)
@@ -342,7 +458,7 @@ end
 local function addCard(parent: Instance, kind: string, def, order: number, height: number)
 	local card = UIStyle.tile(parent, {
 		Name = def.Key, Color = C[def.Color] or C.Gray,
-		Size = UDim2.new(1, -12, 0, height), LayoutOrder = order,
+		Size = UDim2.new(1, -20, 0, height), LayoutOrder = order,
 	})
 	ShopVFX.card(card, order)
 	ShopVFX.icon(iconBox(card, ShopConfig.Icons[def.Key], UDim2.fromOffset(10, 10), 68), false)
@@ -381,7 +497,7 @@ end
 local function addGrid(order: number): Frame
 	local frame = Instance.new("Frame")
 	frame.BackgroundTransparency = 1
-	frame.Size = UDim2.new(1, -12, 0, 0)
+	frame.Size = UDim2.new(1, -20, 0, 0)
 	frame.AutomaticSize = Enum.AutomaticSize.Y
 	frame.LayoutOrder = order
 	frame.Parent = list
@@ -401,6 +517,8 @@ function render()
 	end
 	rows = {}
 	featuredTimer = nil
+	table.clear(spinners)
+	rays = nil
 
 	if ShopConfig.ScrollsEnabled then
 		header("-- FEATURED --", 1)
