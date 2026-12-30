@@ -2,7 +2,8 @@ local SFXConfig = {
 	Sounds = {
 		UIClick = { id = "rbxassetid://88442833509532", volume = 0.35, pitchMin = 0.98, pitchMax = 1.02 },
 		Hit = { id = "rbxassetid://101309544882556", volume = 0.45, pitchMin = 0.94, pitchMax = 1.08 },
-		Kill = { id = "rbxassetid://73987283965726", volume = 0.55, pitchMin = 0.95, pitchMax = 1.05 },
+		Kill = { id = "rbxassetid://6586979979", volume = 0.55, pitchMin = 0.96, pitchMax = 1.04 },
+		KillDing = { id = "rbxassetid://100428367375631", volume = 0.32, pitchMin = 0.99, pitchMax = 1.01 },
 		Gold = { id = "rbxassetid://130378474223829", volume = 0.42, pitchMin = 0.96, pitchMax = 1.08 },
 		RecruitSuccess = { id = "rbxassetid://79265118434163", volume = 0.6, pitchMin = 1.0, pitchMax = 1.0 },
 		RecruitFail = { id = "rbxassetid://87519554692663", volume = 0.45, pitchMin = 0.96, pitchMax = 1.02 },

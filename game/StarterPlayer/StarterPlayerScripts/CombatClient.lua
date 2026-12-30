@@ -196,6 +196,7 @@ fxRemote.OnClientEvent:Connect(function(kind, pos, amount, model)
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			if hum and hum.Health <= 0 then
 				SFXController.Play("Kill")
+				task.delay(0.05, SFXController.Play, "KillDing")
 			end
 		end
 	elseif kind == "Taken" then
