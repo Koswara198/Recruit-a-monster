@@ -89,6 +89,27 @@ local function getZonePriority(biomeName: string): number
 	return 1
 end
 
+-- Musik boss hanya dipakai kalau boss tier itu di biome tsb sedang hidup.
+local function isBossAlive(zoneName: string): boolean
+	local biome, tier = string.match(zoneName, "^(.-)_(%a+Boss)$")
+	if not biome then
+		return true -- zona biome biasa
+	end
+	local wild = Workspace:FindFirstChild("WildMonsters")
+	if not wild then
+		return false
+	end
+	for _, model in ipairs(wild:GetChildren()) do
+		if model:GetAttribute("Tier") == tier and model:GetAttribute("Biome") == biome then
+			local hum = model:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function detectBiome(): string
 	local mapFolder = Workspace:FindFirstChild("Map")
 	local zonesFolder = (mapFolder and mapFolder:FindFirstChild("BiomeZones")) or Workspace:FindFirstChild("BiomeZones")
@@ -100,7 +121,7 @@ local function detectBiome(): string
 		for _, zone in ipairs(zonesFolder:GetChildren()) do
 			if zone:IsA("BasePart") then
 				local biomeName = zone:GetAttribute("Biome") or zone.Name
-				if Config.Biomes[biomeName] then
+				if Config.Biomes[biomeName] and isBossAlive(biomeName) then
 					local rel = zone.CFrame:PointToObjectSpace(root.Position)
 					local half = zone.Size * 0.5
 					local inXZ = math.abs(rel.X) <= half.X and math.abs(rel.Z) <= half.Z
