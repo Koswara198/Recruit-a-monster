@@ -165,6 +165,10 @@ MonsterConfig.Monsters = {
 	-- Secret (muncul sangat jarang di semua biome)
 	GlitchCube = { Name = "Glitch Cube", Rarity = "Secret", Role = "Melee", Biomes = ALL, Color = Color3.fromRGB(255, 70, 220), Size = Vector3.new(3, 3, 3), Mod = { Damage = 1.3 } },
 	SunflowerRaccoon = { Name = "Sunflower Raccoon", Rarity = "Secret", Role = "Support", Biomes = {"Meadow"}, Color = Color3.fromRGB(255, 255, 0), Size = Vector3.new(4, 6, 3), Mod = { Damage = 1.5 } },
+	
+	-- Void Scroll
+	VoidDragon = { Name = "Void Dragon", Rarity = "Secret", Role = "Tank", Biomes = ALL, Color = Color3.fromRGB(0, 0, 0), Size = Vector3.new(7, 10, 10), Mod = { HP = 2.0, Damage = 1.5, AttackSpeed = 0.9 } },	
+	
 }
 
 ---------------------------------------------------------------------
