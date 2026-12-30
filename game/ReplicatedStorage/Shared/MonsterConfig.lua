@@ -160,6 +160,7 @@ MonsterConfig.Monsters = {
 	AvatarOfRebellion = { Name = "AMINO, Avatar of Rebellion", Rarity = "AEON", Role = "Tank", Biomes = ALL, Color = Color3.fromRGB(100, 10, 10), Size = Vector3.new(7, 10, 10), Mod = { HP = 1.5, Damage = 1.5, AttackSpeed = 0.9 } },
 	AvatarOfBabylon = { Name = "KING ADI, Avatar of Babylon", Rarity = "AEON", Role = "Ranged", Biomes = ALL, Color = Color3.fromRGB(100, 10, 10), Size = Vector3.new(7, 10, 10), Mod = { HP = 1.5, Damage = 1.5, AttackSpeed = 0.9 } },
 	VoidWarGod = {Name = "Void War God", Rarity = "AEON", Role = "Melee",  Biomes = ALL,Color = Color3.fromRGB(100, 10, 10), Size = Vector3.new(7, 10, 10), Mod = { HP = 1.5, Damage = 1.5, AttackSpeed = 0.9 }},
+	UltimaeOne = {Name = "Ultimae One", Rarity = "AEON", Role = "Ranged",  Biomes = ALL,Color = Color3.fromRGB(100, 10, 10), Size = Vector3.new(7, 10, 10), Mod = { HP = 1.5, Damage = 2.6, AttackSpeed = 0.9 }},
 	
 	-- Secret (muncul sangat jarang di semua biome)
 	GlitchCube = { Name = "Glitch Cube", Rarity = "Secret", Role = "Melee", Biomes = ALL, Color = Color3.fromRGB(255, 70, 220), Size = Vector3.new(3, 3, 3), Mod = { Damage = 1.3 } },
