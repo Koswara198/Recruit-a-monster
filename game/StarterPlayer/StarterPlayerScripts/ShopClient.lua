@@ -20,6 +20,7 @@ local ShopVFX = require(Shared:WaitForChild("ShopVFX"))
 local rows = {}   -- baris tab Server: { Def, Status }
 local prices = {} -- ["Pass:Key"] = harga asli dari Roblox
 local render      -- forward declaration
+local featuredTimer -- { EndsAt, Label } banner featured yang sedang tampil
 local setOpen     -- forward declaration
 
 local luckDefs, omniDef = {}, nil
@@ -194,6 +195,116 @@ local function header(text: string, order: number)
 	})
 end
 
+-- Model 3D monster (sama sumbernya dengan Backpack). Template dibuat server di ReplicatedStorage.MonsterIcons.
+local function monsterView(parent: GuiObject, monsterId: string)
+	local icons = ReplicatedStorage:FindFirstChild("MonsterIcons")
+	local template = icons and icons:FindFirstChild(monsterId)
+	if not template or not template:IsA("Model") then
+		UIStyle.label(parent, { Text = "?", TextSize = 32, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+		return
+	end
+	local vf = Instance.new("ViewportFrame")
+	vf.BackgroundTransparency = 1
+	vf.Size = UDim2.fromScale(1, 1)
+	vf.Ambient = Color3.fromRGB(190, 180, 210)
+	vf.LightColor = Color3.new(1, 1, 1)
+	vf.LightDirection = Vector3.new(-0.5, -1, -0.6)
+	vf.ZIndex = 5
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 35
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	local model = template:Clone()
+	model:PivotTo(CFrame.identity)
+	model.Parent = vf
+	local cf, size = model:GetBoundingBox()
+	local dist = (size.Magnitude / 2) / math.sin(math.rad(cam.FieldOfView) / 2) * 0.9
+	local dir = (cf.LookVector * 0.9 + cf.RightVector * 0.35 + Vector3.new(0, 0.25, 0)).Unit
+	cam.CFrame = CFrame.lookAt(cf.Position + dir * dist, cf.Position)
+	vf.Parent = parent
+end
+
+local function soon(btn: TextButton, text: string)
+	btn.Activated:Connect(function()
+		btn.Text = "Segera"
+		task.delay(1.5, function()
+			if btn.Parent then
+				btn.Text = text
+			end
+		end)
+	end)
+end
+
+local function timerText(endsAt: number): string
+	local left = math.max(0, math.floor(endsAt - workspace:GetServerTimeNow()))
+	return ("%dd %dh %02dm %02ds"):format(left // 86400, (left % 86400) // 3600, (left % 3600) // 60, left % 60)
+end
+
+-- Banner besar bergaya "Featured": monster urut termudah -> tersulit, yang terakhir jadi kartu utama
+local function addFeatured(def, order: number)
+	local banner = UIStyle.tile(list, {
+		Name = def.Key, Color = C[def.Color] or C.Purple,
+		Size = UDim2.new(1, -12, 0, 296), LayoutOrder = order,
+	})
+	ShopVFX.card(banner, 0)
+
+	local badge = UIStyle.tile(banner, { Name = "NewBadge", Color = C.Red, Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(70, 28) })
+	UIStyle.label(badge, { Text = "New!", TextSize = 17, AlignX = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+	UIStyle.label(banner, { Text = string.upper(def.Name), TextSize = 21, Color = C.Yellow, Position = UDim2.fromOffset(88, 6), Size = UDim2.new(1, -248, 0, 32), ZIndex = 5 })
+	UIStyle.label(banner, { Text = "Limited Time!", TextSize = 14, Position = UDim2.fromOffset(88, 36), Size = UDim2.fromOffset(160, 20), ZIndex = 5 })
+	featuredTimer = {
+		EndsAt = def.EndsAt,
+		Label = UIStyle.label(banner, {
+			Text = timerText(def.EndsAt), TextSize = 15, AlignX = Enum.TextXAlignment.Right,
+			Position = UDim2.new(1, -160, 0, 10), Size = UDim2.fromOffset(150, 24), ZIndex = 5,
+		}),
+	}
+
+	ShopVFX.icon(iconBox(banner, def.Image, UDim2.fromOffset(12, 46), 80), true)
+
+	local count = #def.Monsters
+	for i, m in def.Monsters do
+		local main = i == count
+		-- kartu kecil di kiri (4 kolom), kartu utama di kanan; posisi pakai skala agar pas di lebar apa pun
+		local slot = iconBox(banner, "-", UDim2.new(), 0)
+		slot:ClearAllChildren()
+		UIStyle.corner(slot, 10)
+		if main then
+			slot.Position = UDim2.new(0.66, 0, 0, 52)
+			slot.Size = UDim2.new(0.34, -10, 0, 166)
+		else
+			slot.Position = UDim2.new((i - 1) * 0.165, 8, 0, 132)
+			slot.Size = UDim2.new(0.165, -6, 0, 86)
+		end
+		monsterView(slot, m.Id)
+		UIStyle.label(slot, {
+			Text = m.Chance, TextSize = main and 20 or 15, Color = main and C.Yellow or nil,
+			AlignX = Enum.TextXAlignment.Right,
+			Position = UDim2.new(0, 0, 1, main and -26 or -20), Size = UDim2.new(1, -5, 0, main and 24 or 18), ZIndex = 6,
+		})
+	end
+
+	for i, offer in def.Offers do
+		local x = (i - 1) / 4
+		local gift = UIStyle.button(banner, {
+			Name = "Gift" .. offer.Amount, Color = C.Purple, TextSize = 16, Text = "🎁",
+			Position = UDim2.new(x, 8, 0, 228), Size = UDim2.fromOffset(34, 42),
+		})
+		local price = "R$ " .. offer.Robux
+		local buy = UIStyle.button(banner, {
+			Name = "Buy" .. offer.Amount, Color = C.Green, TextSize = 17, Text = price,
+			Position = UDim2.new(x, 46, 0, 228), Size = UDim2.new(0.25, -50, 0, 42),
+		})
+		soon(gift, "🎁")
+		soon(buy, price)
+		UIStyle.label(banner, {
+			Text = offer.Amount .. (offer.Amount == 1 and " Scroll" or " Scrolls"), TextSize = 13,
+			AlignX = Enum.TextXAlignment.Center,
+			Position = UDim2.new(x, 46, 0, 272), Size = UDim2.new(0.25, -50, 0, 18), ZIndex = 5,
+		})
+	end
+end
+
 local function addScroll(def, order: number)
 	local row = UIStyle.tile(list, {
 		Name = def.Key, Color = C[def.Color] or C.Purple,
@@ -289,11 +400,18 @@ function render()
 		end
 	end
 	rows = {}
+	featuredTimer = nil
 
 	if ShopConfig.ScrollsEnabled then
-		header("RECRUIT SCROLL", 1)
+		header("-- FEATURED --", 1)
 		for i, def in ShopConfig.RecruitScrolls do
-			addScroll(def, 1 + i)
+			if def.Enabled ~= false then
+				if def.Offers then
+					addFeatured(def, 1 + i)
+				else
+					addScroll(def, 1 + i)
+				end
+			end
 		end
 	end
 
@@ -351,6 +469,9 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(1)
+		if featuredTimer and featuredTimer.Label.Parent then
+			featuredTimer.Label.Text = timerText(featuredTimer.EndsAt)
+		end
 		for _, r in rows do
 			local left = remaining(r.Def)
 			r.Status.Text = left > 0 and ("Aktif: " .. fmtTime(left)) or ""

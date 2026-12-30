@@ -78,13 +78,23 @@ ShopConfig.Icons = {
 }
 
 -- Recruit Scroll (BARU TAMPILAN: belum ada sistem beli/gacha). Monsters = isi banner.
--- Disembunyikan sampai sistemnya ada dan peluangnya bisa ditampilkan.
-ShopConfig.ScrollsEnabled = false
+-- Chance dan Robux masih CONTOH: samakan dengan sistem gacha sebelum dijual.
+-- Monsters diurutkan dari termudah (kiri) ke tersulit (kanan, kartu besar).
+ShopConfig.ScrollsEnabled = true
 
 ShopConfig.RecruitScrolls = {
-	{ Key = "VoidScroll", Name = "Void Recruit Scroll", Color = "Purple", Amounts = { 1, 3, 10 },
-		Monsters = { { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" } } },
-	{ Key = "PremiumScroll", Name = "Premium Recruit Scroll", Color = "Orange", Amounts = { 1, 3, 10 },
+	{ Key = "VoidScroll", Name = "Void Recruit Scroll", Color = "Purple",
+		Image = "rbxassetid://92069215120016",
+		EndsAt = DateTime.fromUniversalTime(2027, 1, 13).UnixTimestamp, -- hitung mundur banner
+		Offers = { { Amount = 50, Robux = 3499 }, { Amount = 10, Robux = 799 }, { Amount = 3, Robux = 249 }, { Amount = 1, Robux = 99 } },
+		Monsters = {
+			{ Id = "VoidDragon",    Chance = "50%" },
+			{ Id = "VoidOutlaw",    Chance = "30%" },
+			{ Id = "VoidBerserker", Chance = "17%" },
+			{ Id = "VoidWarGod",    Chance = "2.5%" },
+			{ Id = "UltimateOne",   Chance = "0.5%" },
+		} },
+	{ Key = "PremiumScroll", Enabled = false, Name = "Premium Recruit Scroll", Color = "Orange", Amounts = { 1, 3, 10 },
 		Monsters = { { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" }, { Image = "", Chance = "?%" } } },
 }
 
